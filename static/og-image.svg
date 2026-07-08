@@ -1,0 +1,32 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#1a0a2e"/>
+      <stop offset="100%" stop-color="#080808"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="60"/></filter>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <circle cx="600" cy="250" r="350" fill="#a855f7" opacity="0.06" filter="url(#blur)"/>
+
+  <!-- Border -->
+  <rect x="24" y="24" width="1152" height="582" rx="20" fill="none" stroke="#a855f7" stroke-opacity="0.25" stroke-width="1"/>
+
+  <!-- Title -->
+  <text x="600" y="260" text-anchor="middle" font-size="72" font-weight="700" fill="white" font-family="Georgia, serif">K-Chemistry</text>
+
+  <!-- Subtitle -->
+  <text x="600" y="330" text-anchor="middle" font-size="28" fill="#a855f7" font-family="Arial, sans-serif">Who has chemistry with you?</text>
+
+  <!-- Description -->
+  <text x="600" y="390" text-anchor="middle" font-size="20" fill="rgba(255,255,255,0.45)" font-family="Arial, sans-serif">AI-powered K-pop compatibility · Free · 2 minutes</text>
+
+  <!-- URL -->
+  <text x="600" y="565" text-anchor="middle" font-size="16" fill="rgba(255,255,255,0.2)" font-family="Arial, sans-serif" letter-spacing="3">K-CHEMISTRY.APP</text>
+</svg>

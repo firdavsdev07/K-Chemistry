@@ -1,0 +1,84 @@
+import { json, error } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { runCompatibilityPipeline } from '$lib/server/ai/pipeline';
+import { getSupabaseAdmin } from '$lib/server/supabase';
+import { checkRateLimit } from '$lib/server/rate-limit';
+
+export const POST: RequestHandler = async ({ request, locals, getClientAddress }) => {
+	const user = locals.user;
+	const key = user ? `user:${user.id}` : `ip:${getClientAddress()}`;
+	const { allowed, retryAfterMs } = checkRateLimit(key, !!user);
+
+	if (!allowed) {
+		const minutes = Math.ceil(retryAfterMs / 60000);
+		throw error(429, `Too many requests. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+	}
+
+	let body: unknown;
+	try {
+		body = await request.json();
+	} catch {
+		throw error(400, 'Invalid JSON body');
+	}
+
+	const { idolId, userName, userMBTI, userBirthDate } = body as {
+		idolId: string;
+		userName: string;
+		userMBTI: string;
+		userBirthDate: string;
+	};
+
+	if (!idolId || !userName) {
+		throw error(400, 'Missing required fields');
+	}
+
+	const db = getSupabaseAdmin();
+
+	const { data: idol, error: idolError } = await db
+		.from('idols')
+		.select('name, group_name, mbti, zodiac, keywords')
+		.eq('id', idolId)
+		.single();
+
+	if (idolError || !idol) {
+		throw error(404, 'Idol not found');
+	}
+
+	const result = await runCompatibilityPipeline({
+		userName,
+		userMBTI: userMBTI || 'Unknown',
+		userBirthDate: userBirthDate || 'Unknown',
+		idolName: idol.name,
+		idolGroup: idol.group_name || '',
+		idolMBTI: idol.mbti || 'Unknown',
+		idolZodiac: idol.zodiac || 'Unknown',
+		idolKeywords: idol.keywords || []
+	});
+
+	const { data: test, error: testError } = await db
+		.from('tests')
+		.insert({
+			idol_id: idolId,
+			user_id: user?.id ?? null,
+			user_name: userName,
+			user_mbti: userMBTI || null,
+			user_birth_date: userBirthDate || null,
+			score: result.score,
+			result_data: {
+				freeInsights: result.freeInsights,
+				premiumData: result.premiumData
+			}
+		})
+		.select('id')
+		.single();
+
+	if (testError || !test) {
+		throw error(500, 'Failed to save test result');
+	}
+
+	return json({
+		id: test.id,
+		score: result.score,
+		freeInsights: result.freeInsights
+	});
+};

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <defs>
+    <filter id="blur-card" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="50"/>
+    </filter>
+    <radialGradient id="card-vignette" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="transparent"/>
+      <stop offset="100%" stop-color="#080808" stop-opacity="0.6"/>
+    </radialGradient>
+    <pattern id="card-dots" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.7" fill="rgba(255,255,255,0.07)"/>
+    </pattern>
+  </defs>
+
+  <!-- Base -->
+  <rect width="600" height="400" fill="#0a0a10"/>
+
+  <!-- Glow blobs -->
+  <g filter="url(#blur-card)">
+    <circle cx="120" cy="100" r="150" fill="rgba(109,40,217,0.5)"/>
+    <circle cx="480" cy="80"  r="120" fill="rgba(147,51,234,0.35)"/>
+    <circle cx="300" cy="350" r="160" fill="rgba(219,39,119,0.2)"/>
+    <circle cx="520" cy="320" r="100" fill="rgba(99,102,241,0.3)"/>
+  </g>
+
+  <!-- Dot grid -->
+  <rect width="600" height="400" fill="url(#card-dots)"/>
+
+  <!-- Vignette -->
+  <rect width="600" height="400" fill="url(#card-vignette)"/>
+</svg>
