@@ -19,7 +19,7 @@
 	<div class="relative w-full h-full transition-transform duration-700 preserve-3d" class:rotate-y-180={flipped} style="--c:{color};--rgb:{colorRgb}">
 		
 		<!-- FRONT -->
-		<div class="absolute inset-0 backface-hidden card seal">
+		<div class="absolute inset-0 backface-hidden card seal" style="transform: translateZ(1px); z-index: 2;">
 			<div class="card-burst" aria-hidden="true"></div>
 			<div class="seal-glow" aria-hidden="true"></div>
 			<div class="seal-inner-border" aria-hidden="true"></div>
@@ -50,7 +50,7 @@
 		</div>
 
 		<!-- BACK -->
-		<div class="absolute inset-0 backface-hidden rotate-y-180 card seal">
+		<div class="absolute inset-0 backface-hidden rotate-y-180 card seal" style="z-index: 1;">
 			<div class="card-burst" aria-hidden="true" style="opacity: 0.3"></div>
 			<div class="seal-glow" aria-hidden="true"></div>
 			<div class="seal-inner-border" aria-hidden="true"></div>

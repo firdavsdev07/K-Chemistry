@@ -92,10 +92,9 @@
 				<p class="text-red-400 text-sm text-center mb-4">{error}</p>
 			{/if}
 
-			<button
-				onclick={activatePremium}
+			<button onclick={activatePremium}
 				disabled={loading}
-				class="w-full py-3.5 rounded-xl font-semibold text-white text-sm transition-all active:scale-95 disabled:opacity-60"
+				class="cursor-pointer w-full py-3.5 rounded-xl font-semibold text-white text-sm transition-all active:scale-95 disabled:opacity-60"
 				style="background: linear-gradient(135deg, #7c3aed, #a855f7); box-shadow: 0 0 40px rgba(168,85,247,0.4), 0 4px 20px rgba(0,0,0,0.4);"
 			>
 				{#if loading}
@@ -114,7 +113,7 @@
 		</div>
 
 		<div class="text-center mt-4">
-			<a href="/" class="text-white/25 text-xs hover:text-white/50 transition-colors">← Orqaga</a>
+			<a href="/" class="cursor-pointer text-white/25 text-xs hover:text-white/50 transition-colors">← Orqaga</a>
 		</div>
 	</div>
 </div>

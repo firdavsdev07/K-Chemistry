@@ -49,16 +49,14 @@
 		</p>
 
 		<div class="flex flex-col sm:flex-row gap-3 justify-center">
-			<a
-				href="/test"
-				class="px-6 py-3 rounded-xl text-white font-semibold text-sm transition-all active:scale-95"
+			<a href="/test"
+				class="cursor-pointer px-6 py-3 rounded-xl text-white font-semibold text-sm transition-all active:scale-95"
 				style="background: linear-gradient(135deg, #7c3aed, #a855f7)"
 			>
 				Take a test
 			</a>
-			<a
-				href="/"
-				class="px-6 py-3 rounded-xl text-white/60 hover:text-white text-sm transition-colors glass"
+			<a href="/"
+				class="cursor-pointer px-6 py-3 rounded-xl text-white/60 hover:text-white text-sm transition-colors glass"
 			>
 				Go home
 			</a>

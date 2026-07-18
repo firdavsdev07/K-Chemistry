@@ -8,9 +8,10 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	if (code && locals.supabase) {
 		const { error } = await locals.supabase.auth.exchangeCodeForSession(code);
 		if (error) {
-			const params = new URLSearchParams({ error: error.message });
-			if (next !== '/') params.set('next', next);
-			throw redirect(303, `/auth/login?${params}`);
+			const params = new URLSearchParams({ error: error.message, login: 'true' });
+			const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+			const redirectUrl = `${safeNext}${safeNext.includes('?') ? '&' : '?'}${params.toString()}`;
+			throw redirect(303, redirectUrl);
 		}
 	}
 

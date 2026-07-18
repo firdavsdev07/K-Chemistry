@@ -56,8 +56,25 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			dangerousSide: string;
 			bestMatchInGroup: string;
 			idolMessage: string;
+			twinFlameKarma: string;
+			loveLanguage: string;
+			destinyProphecy: string;
 		};
 	} | null;
+
+	const rawPremium = resultData?.premiumData;
+	let premiumTeaser = null;
+	if (!isPremium && rawPremium) {
+		premiumTeaser = {
+			howIdolSeesYou: rawPremium.howIdolSeesYou ? rawPremium.howIdolSeesYou.split(' ').slice(0, 5).join(' ') + '... [LOCKED]' : '',
+			dangerousSide: rawPremium.dangerousSide ? rawPremium.dangerousSide.split(' ').slice(0, 4).join(' ') + '... [LOCKED]' : '',
+			bestMatchInGroup: rawPremium.bestMatchInGroup ? rawPremium.bestMatchInGroup.split(' ').slice(0, 3).join(' ') + '... [LOCKED]' : '',
+			idolMessage: rawPremium.idolMessage ? rawPremium.idolMessage.split(' ').slice(0, 6).join(' ') + '... [LOCKED]' : '',
+			twinFlameKarma: rawPremium.twinFlameKarma ? rawPremium.twinFlameKarma.split(' ').slice(0, 5).join(' ') + '... [LOCKED]' : '',
+			loveLanguage: rawPremium.loveLanguage ? rawPremium.loveLanguage.split(' ').slice(0, 4).join(' ') + '... [LOCKED]' : '',
+			destinyProphecy: rawPremium.destinyProphecy ? rawPremium.destinyProphecy.split(' ').slice(0, 5).join(' ') + '... [LOCKED]' : ''
+		};
+	}
 
 	return {
 		test: {
@@ -73,7 +90,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				youtube_mv_id: idol.youtube_mv_id
 			},
 			freeInsights: resultData?.freeInsights ?? [],
-			premiumData: isPremium ? (resultData?.premiumData ?? null) : null
+			premiumData: isPremium ? (rawPremium ?? null) : null,
+			premiumTeaser
 		},
 		isPremium,
 		photoSignedUrl

@@ -1,7 +1,13 @@
 export interface CompatibilityInput {
 	userName: string;
-	userMBTI: string;
-	userBirthDate: string;
+	userBirthYear: string;
+	userBirthMonth: string;
+	userBirthDay: string;
+	userHobbies: string[];
+	userDislikes: string[];
+	userFavColors: string[];
+	userFavAnimals: string[];
+	userVibeDescription?: string;
 	idolName: string;
 	idolGroup: string;
 	idolMBTI: string;
@@ -17,5 +23,8 @@ export interface CompatibilityResult {
 		dangerousSide: string;
 		bestMatchInGroup: string;
 		idolMessage: string;
+		twinFlameKarma: string;
+		loveLanguage: string;
+		destinyProphecy: string;
 	};
 }

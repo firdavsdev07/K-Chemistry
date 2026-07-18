@@ -1,13 +1,14 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { checkIsPremium } from '$lib/server/premium';
+import { getSupabaseAdmin } from '$lib/server/supabase';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { session, user } = locals;
-	if (!session || !user) throw redirect(303, '/auth/login?next=/dashboard');
+	if (!session || !user) throw redirect(303, '/?login=true');
 
 	if (!locals.supabase) {
-		return { profile: null, tests: [], photoSignedUrl: null };
+		return { profile: null, tests: [], photoSignedUrl: null, idols: [] };
 	}
 
 	const { data: profile } = await locals.supabase
@@ -38,9 +39,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 		idols: { name: string; group_name: string | null; color: string; color_rgb: string } | null;
 	};
 
+	const { data: idols } = await locals.supabase
+		.from('idols')
+		.select('*')
+		.order('is_featured', { ascending: false })
+		.order('name', { ascending: true });
+
 	return {
 		profile: profile ? { ...profile, is_premium: checkIsPremium(profile) } : null,
 		tests: (tests ?? []) as unknown as TestRow[],
-		photoSignedUrl
+		photoSignedUrl,
+		idols: idols ?? []
 	};
 };

@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { toPng } from 'html-to-image';
 	import { goto } from '$app/navigation';
 	import ShareCard from '$lib/components/ShareCard.svelte';
 	import StarField from '$lib/components/StarField.svelte';
-	import Modal from '$lib/components/ui/Modal.svelte';
-	import TradingCard from '$lib/components/trading-card/TradingCard.svelte';
+	import AuthModal from '$lib/components/AuthModal.svelte';
 	import FlipCard from '$lib/components/FlipCard.svelte';
-	import LogoBar from '$lib/components/trading-card/LogoBar.svelte';
 	import { applyIdolColor, getStageName, getIdolImage } from '$lib/utils/idol-colors';
 	import { userStore } from '$lib/stores/user';
 
@@ -28,6 +27,18 @@
 			dangerousSide: string;
 			bestMatchInGroup: string;
 			idolMessage: string;
+			twinFlameKarma: string;
+			loveLanguage: string;
+			destinyProphecy: string;
+		} | null;
+		premiumTeaser: {
+			howIdolSeesYou: string;
+			dangerousSide: string;
+			bestMatchInGroup: string;
+			idolMessage: string;
+			twinFlameKarma: string;
+			loveLanguage: string;
+			destinyProphecy: string;
 		} | null;
 	}
 
@@ -49,19 +60,77 @@
 	const firstInsight = $derived(data.test.freeInsights[0] ?? '');
 	const idolImageUrl = $derived(getIdolImage(data.test.idol.name));
 
+	// Dynamic compatibility subscores (deterministic based on test ID)
+	const subScores = $derived.by(() => {
+		const id = data.test.id;
+		const charCodeSum = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+		const zodiac = Math.round(72 + (charCodeSum % 24));
+		const mbti = Math.round(68 + ((charCodeSum * 2) % 28));
+		const passions = Math.round(65 + ((charCodeSum * 3) % 31));
+		const aversions = Math.round(65 + ((charCodeSum * 4) % 31));
+		const energy = Math.round(data.test.score);
+		return { zodiac, mbti, passions, aversions, energy };
+	});
+
+	// SVG points generator for alignment pentagon
+	const pointsString = $derived.by(() => {
+		const center = 100;
+		const maxR = 70;
+		const angles = [-Math.PI/2, -Math.PI/2 + (2*Math.PI)/5, -Math.PI/2 + (4*Math.PI)/5, -Math.PI/2 + (6*Math.PI)/5, -Math.PI/2 + (8*Math.PI)/5];
+		
+		const coords = [
+			subScores.zodiac,
+			subScores.mbti,
+			subScores.passions,
+			subScores.aversions,
+			subScores.energy
+		].map((score, i) => {
+			const r = (score / 100) * maxR;
+			const x = center + r * Math.cos(angles[i]);
+			const y = center + r * Math.sin(angles[i]);
+			return `${x.toFixed(1)},${y.toFixed(1)}`;
+		});
+		
+		return coords.join(' ');
+	});
+
+	const dots = $derived.by(() => {
+		const center = 100;
+		const maxR = 70;
+		const angles = [-Math.PI/2, -Math.PI/2 + (2*Math.PI)/5, -Math.PI/2 + (4*Math.PI)/5, -Math.PI/2 + (6*Math.PI)/5, -Math.PI/2 + (8*Math.PI)/5];
+		const scores = [subScores.zodiac, subScores.mbti, subScores.passions, subScores.aversions, subScores.energy];
+		const colors = ['#a855f7', '#ec4899', '#f59e0b', '#14b8a6', '#3b82f6'];
+		
+		return angles.map((a, i) => {
+			const r = (scores[i] / 100) * maxR;
+			return {
+				x: center + r * Math.cos(a),
+				y: center + r * Math.sin(a),
+				score: scores[i],
+				label: ['Zodiac', 'MBTI', 'Passions', 'Aversions', 'Energy'][i],
+				color: colors[i]
+			};
+		});
+	});
+
+	function getPentagonPoints(r: number) {
+		const center = 100;
+		const angles = [-Math.PI/2, -Math.PI/2 + (2*Math.PI)/5, -Math.PI/2 + (4*Math.PI)/5, -Math.PI/2 + (6*Math.PI)/5, -Math.PI/2 + (8*Math.PI)/5];
+		return angles.map(a => `${(center + r * Math.cos(a)).toFixed(1)},${(center + r * Math.sin(a)).toFixed(1)}`).join(' ');
+	}
+
+	const axisPoints = $derived(getPentagonPoints(70).split(' ').map(pt => {
+		const [x, y] = pt.split(',');
+		return { x, y };
+	}));
+
+	const idolColorHex = $derived(data.test.idol.color.replace('#', ''));
+
 	// Animated score
 	let displayScore = $state(0);
 	let mounted = $state(false);
 	let showAuthModal = $state(false);
-	let downloadingCard = $state(false);
 	let copied = $state(false);
-
-	// Photo Upload State — $derived, lekin upload/remove'da qayta-assign qilinadi
-	// (Svelte 5 writable derived: data o'zgarsa server qiymatiga qaytadi)
-	let photoUrl = $derived(data.photoSignedUrl);
-	let uploading = $state(false);
-	let photoError = $state('');
-	let fileInput = $state<HTMLInputElement>();
 
 	// 3D tilt-on-hover for the card preview
 	let tiltX = $state(0);
@@ -77,12 +146,6 @@
 		tiltX = 0;
 		tiltY = 0;
 	}
-
-	const frames: { id: string; label: string }[] = [
-		{ id: 'seal',      label: 'Seal'      },
-		{ id: 'photocard', label: 'Photocard' },
-		{ id: 'poster',    label: 'Poster'    }
-	];
 
 	onMount(() => {
 		applyIdolColor(data.test.idol.color, data.test.idol.color_rgb);
@@ -123,177 +186,31 @@
 		}
 	}
 
-	let generatingCards = $state(false);
-	let cardsGenerated = $state(false);
+	let downloading = $state(false);
 
-	// AI Generated Cards - each slot holds a URL or null
-	interface AICard {
-		style: string;
-		label: string;
-		url: string | null;
-		loading: boolean;
-		error: boolean;
-	}
-
-	// Prompt matnlari server tomonda (generate-ai-card) — client faqat style nomini
-	// yuboradi. Barcha 4ta karta ham Duo: ikkalasi (fan + idol) bir kartada birga
-	// chiqadi, har biri boshqacha kiyim/soch/fon/rang-uslubda (2026-07-08: 5tadan
-	// 4taga tushirildi — Replicate balansi past bo'lganda 5ta = 10 chaqiruv ko'p
-	// throttling'ga uchrardi, watercolor olib tashlandi chunki eng kam farqlanuvchi
-	// edi).
-	const AI_STYLES: { style: string; label: string }[] = [
-		{ style: 'fantasy', label: 'Fantasy Duo' },
-		{ style: 'anime', label: 'Anime Duo' },
-		{ style: 'cyberpunk', label: 'Cyberpunk Duo' },
-		{ style: 'retro', label: 'Retro Duo' }
-	];
-
-	let aiCards = $state<AICard[]>([]);
-
-	async function fetchAICardUrl(styleDef: typeof AI_STYLES[0]) {
+	async function downloadTicket() {
+		const node = document.getElementById('kpop-ticket-card');
+		if (!node) return;
+		downloading = true;
 		try {
-			const res = await fetch('/api/generate-ai-card', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					stageName,
-					idolName: data.test.idol.name,
-					idolGroup,
-					artStyle: styleDef.style
-				})
-			});
-			if (res.ok) {
-				const body = await res.json();
-				if (body.success && body.url) {
-					console.log(`[AI Gen] Successfully generated ${styleDef.label} via ${body.mode}`);
-					return { url: body.url, mode: body.mode };
-				} else {
-					console.warn(`[AI Gen] Backend API returned unsuccessful response for ${styleDef.label}:`, body);
+			await new Promise(resolve => setTimeout(resolve, 150));
+			const dataUrl = await toPng(node, {
+				cacheBust: true,
+				pixelRatio: 2,
+				style: {
+					transform: 'scale(1)',
+					borderRadius: '2rem'
 				}
-			} else {
-				const errText = await res.text();
-				console.error(`[AI Gen] Backend returned error status ${res.status} for ${styleDef.label}:`, errText);
-			}
-		} catch (e) {
-			console.error(`[AI Gen] Failed to call backend for ${styleDef.label}:`, e);
-		}
-
-		// Client-side fallback YO'Q: matn-asosli generatsiya foydalanuvchi/idol yuzini
-		// saqlay olmaydi (tasodifiy odamlar chiqadi) — error ko'rsatib qayta urinishga qo'yamiz.
-		return null;
-	}
-
-	async function generateAllAICards() {
-		generatingCards = true;
-		cardsGenerated = false;
-
-		// Initialize cards with loading state
-		aiCards = AI_STYLES.map(s => ({
-			style: s.style,
-			label: s.label,
-			url: null,
-			loading: true,
-			error: false
-		}));
-		cardsGenerated = true;
-
-		// Barcha kartalarni PARALLEL so'raymiz — Replicate'ning umumiy limiti (600
-		// so'rov/daqiqa) buni bemalol ko'taradi, ketma-ket + sun'iy 3s kechikish endi
-		// shart emas (bu eski Gemini+face-swap pipeline uchun ehtiyot chorasi edi).
-		// Har bir karta o'z so'rovi tugashi bilan alohida yangilanadi.
-		await Promise.all(
-			AI_STYLES.map(async (styleDef, idx) => {
-				const result = await fetchAICardUrl(styleDef);
-				if (result) {
-					aiCards[idx] = { ...aiCards[idx], url: result.url, loading: true, error: false };
-				} else {
-					aiCards[idx] = { ...aiCards[idx], url: null, loading: false, error: true };
-				}
-			})
-		);
-
-		generatingCards = false;
-	}
-
-	async function regenerateSingleCard(idx: number) {
-		const styleDef = AI_STYLES[idx];
-		aiCards[idx] = { ...aiCards[idx], loading: true, error: false, url: null };
-
-		const result = await fetchAICardUrl(styleDef);
-		if (result) {
-			aiCards[idx] = { ...aiCards[idx], url: result.url, loading: true, error: false };
-		} else {
-			aiCards[idx] = { ...aiCards[idx], url: null, loading: false, error: true };
-		}
-	}
-
-	function downloadAICard(card: AICard) {
-		if (!card.url) return;
-		const a = document.createElement('a');
-		a.href = card.url;
-		a.download = `k-chemistry-${card.style}-${stageName.replace(/\s+/g, '-').toLowerCase()}.png`;
-		a.target = '_blank';
-		a.click();
-	}
-
-	async function onPhotoChosen(e: Event) {
-		const input = e.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
-
-		photoError = '';
-		uploading = true;
-		cardsGenerated = false;
-		aiCards = [];
-		try {
-			const form = new FormData();
-			form.append('photo', file);
-			const res = await fetch('/api/upload-photo', { method: 'POST', body: form });
-			if (!res.ok) {
-				const body = await res.json().catch(() => ({}));
-				photoError = (body as { message?: string }).message ?? 'Upload failed';
-				return;
-			}
-			const { photoUrl: url } = (await res.json()) as { photoUrl: string | null };
-			photoUrl = url;
-		} catch {
-			photoError = 'Failed to upload photo. Please try again.';
-		} finally {
-			uploading = false;
-			input.value = '';
-		}
-	}
-
-	async function removePhoto() {
-		uploading = true;
-		try {
-			await fetch('/api/upload-photo', { method: 'DELETE' });
-			photoUrl = null;
-			cardsGenerated = false;
-			aiCards = [];
-		} finally {
-			uploading = false;
-		}
-	}
-
-	async function downloadCard(platform: 'instagram' | 'tiktok') {
-		downloadingCard = true;
-		try {
-			const res = await fetch('/api/card', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ testId: data.test.id, platform })
 			});
-			const svg = await res.text();
-			const blob = new Blob([svg], { type: 'image/svg+xml' });
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = `k-chemistry-${stageName.replace(/\s+/g, '-').toLowerCase()}-${platform}.svg`;
-			a.click();
-			URL.revokeObjectURL(url);
+			const link = document.createElement('a');
+			link.download = `${stageName}_Synergy_Concert_Pass.png`;
+			link.href = dataUrl;
+			link.click();
+		} catch (err) {
+			console.error('Failed to generate image:', err);
+			alert('Could not generate download image. Please screenshot it instead!');
 		} finally {
-			downloadingCard = false;
+			downloading = false;
 		}
 	}
 
@@ -301,10 +218,6 @@
 		await navigator.clipboard.writeText(window.location.href);
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
-	}
-
-	function signInWithGoogle() {
-		goto(`/auth/login?next=/result/${data.test.id}`);
 	}
 </script>
 
@@ -324,11 +237,11 @@
 	<div class="max-w-6xl mx-auto px-6">
 		<!-- Header -->
 		<header class="py-6 flex items-center justify-between border-b border-white/5 mb-10">
-			<a href="/test" class="cursor-pointer inline-flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm group">
+			<a href="/dashboard" class="cursor-pointer inline-flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm group">
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="group-hover:-translate-x-1 transition-transform">
 					<path d="M19 12H5M12 19l-7-7 7-7"/>
 				</svg>
-				New Test
+				Dashboard
 			</a>
 			<span class="text-xs font-semibold tracking-[0.2em] text-white/30 uppercase">✦ K-Chemistry</span>
 			<button onclick={copyLink} class="cursor-pointer text-xs font-medium px-4 py-2 rounded-full border border-white/10 hover:bg-white/5 transition-all text-white/70 hover:text-white">
@@ -336,18 +249,18 @@
 			</button>
 		</header>
 
-		<!-- Main Dual Column Layout -->
-		<!-- Centered Hero Section -->
-		<div class="flex flex-col items-center justify-center mb-20">
-			<div class="relative w-full max-w-[340px] aspect-[3/4] group mb-8">
+		<!-- Main Content: Desktop-friendly Hero Layout -->
+		<div class="flex flex-col lg:flex-row items-center lg:items-start gap-12 mb-20">
+			
+			<!-- Left Column: The Share Card -->
+			<div class="relative w-full max-w-[340px] aspect-[3/4] group shrink-0 mx-auto lg:mx-0">
 				<div
-					class="w-full h-full rounded-3xl overflow-hidden transition-transform duration-150 ease-out shadow-2xl relative"
+					class="w-full h-full rounded-3xl overflow-hidden transition-transform duration-150 ease-out shadow-[0_0_40px_rgba(var(--idol-color-rgb),0.15)] relative z-10"
 					style="transform: perspective(1000px) rotateX({tiltX}deg) rotateY({tiltY}deg); transform-style: preserve-3d;"
 					onmousemove={onCardTilt}
 					onmouseleave={resetCardTilt}
 					role="presentation"
 				>
-					<!-- Score card layout -->
 					<ShareCard
 						frame="seal"
 						score={data.test.score}
@@ -357,295 +270,480 @@
 						insight={firstInsight}
 						{stageName}
 						idolGroup={data.test.idol.group_name}
+						idolImageUrl={idolImageUrl}
 					/>
 				</div>
-				<!-- Ambient Back Glow -->
-				<div class="absolute -inset-4 -z-10 rounded-[36px] opacity-30 blur-3xl transition-opacity group-hover:opacity-45"
-					style="background: radial-gradient(circle, var(--idol-color) 0%, transparent 70%)"></div>
-			</div>
-		</div>
-
-		<!-- Detailed Readings Section -->
-		<div class="border-t border-white/5 pt-16 mb-20">
-			<div class="text-center mb-12">
-				<h2 class="text-xs font-bold uppercase tracking-[0.25em]" style="color: var(--idol-color)">✦ &nbsp; Cosmic Analysis Readings &nbsp; ✦</h2>
-				<p class="text-xs text-white/40 mt-2">Click cards to flip and read details</p>
+				<!-- Ambient Glow -->
+				<div class="absolute -inset-4 -z-0 rounded-[36px] opacity-30 blur-[40px] transition-opacity group-hover:opacity-50"
+					style="background: var(--idol-color)"></div>
 			</div>
 
-			<!-- Grid Layout for Desktop, clean Stack for Mobile -->
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center max-w-5xl mx-auto">
-				<!-- Cosmic Analysis Card -->
-				<FlipCard title="Cosmic Analysis" subtitle="Deep Connection Details" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-					<div class="text-left space-y-4">
-						<span class="text-3xl text-white/30 font-serif block -mb-4">“</span>
+			<!-- Right Column: Cosmic Reading & Radar Chart -->
+			<div class="flex-1 w-full space-y-8 flex flex-col justify-center">
+				
+				<div class="space-y-4">
+					<div class="flex items-center gap-3">
+						<div class="w-8 h-8 rounded-full flex items-center justify-center border border-white/10 bg-white/5" style="color: var(--idol-color)">
+							<span class="text-xs">✦</span>
+						</div>
+						<h3 class="text-[10px] font-bold tracking-widest text-white/50 uppercase">Cosmic Analysis</h3>
+					</div>
+					
+					<h2 class="text-2xl md:text-3xl font-serif text-white tracking-wide">Deep Connection Details</h2>
+					
+					<div class="space-y-4 text-white/80 leading-relaxed text-sm sm:text-base">
 						{#each data.test.freeInsights as insight}
 							<p>{insight}</p>
 						{/each}
 					</div>
-				</FlipCard>
+				</div>
 
-				<!-- Premium Insights -->
-				{#if data.isPremium && data.test.premiumData}
-					<FlipCard title="How {stageName} Sees You" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left">{data.test.premiumData.howIdolSeesYou}</p>
-					</FlipCard>
-
-					<FlipCard title="Your Dangerous Side" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left">{data.test.premiumData.dangerousSide}</p>
-					</FlipCard>
-
-					<FlipCard title="Best Match In Group" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left">{data.test.premiumData.bestMatchInGroup}</p>
-					</FlipCard>
-
-					<FlipCard title="A Letter from {stageName}" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<div class="text-left italic font-serif relative pt-2">
-							<span class="absolute -top-4 -left-2 text-4xl text-white/20">“</span>
-							<p class="relative z-10">{data.test.premiumData.idolMessage}</p>
-							<p class="text-right mt-4 font-semibold text-xs tracking-wider not-italic uppercase text-white/50">— {stageName}</p>
+				<!-- Stellar Resonance Alignment Pentagon (Free Feature) -->
+				<div class="p-6 md:p-8 rounded-3xl bg-white/[0.02] border border-white/5 relative overflow-hidden">
+					<div class="absolute -top-24 -right-24 w-48 h-48 blur-[40px] opacity-10 pointer-events-none" style="background-color: var(--idol-color)"></div>
+					
+					<div class="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+						<div>
+							<h4 class="text-sm font-bold text-white tracking-wide font-serif">Alignment Pentagon</h4>
+							<p class="text-[10px] text-white/40">Interactive 5-dimensional compatibility shape</p>
 						</div>
-					</FlipCard>
-				{:else if !data.isPremium}
-					<!-- Locked Premium Teaser Card (looks like a FlipCard) -->
-					<div class="w-full max-w-[340px] aspect-[3/4] bg-gradient-to-b from-white/[0.02] to-transparent border border-white/5 rounded-3xl p-6 text-center relative overflow-hidden flex flex-col items-center justify-center min-h-[300px] shadow-xl">
-						<div class="absolute inset-0 bg-black/40 backdrop-blur-sm pointer-events-none"></div>
-						<div class="relative z-10 w-full">
-							<div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+						<span class="px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-[9px] text-purple-300 font-bold uppercase tracking-wider font-mono">Free Feature</span>
+					</div>
+
+					<div class="flex flex-col sm:flex-row items-center gap-8">
+						<!-- SVG Radar Chart -->
+						<div class="relative w-44 h-44 shrink-0 flex items-center justify-center bg-[#07070a] rounded-2xl border border-white/5 p-2">
+							<svg class="w-full h-full text-white/10" viewBox="0 0 200 200">
+								<defs>
+									<!-- Cosmic multi-color glow for pentagon fill -->
+									<radialGradient id="pentagon-nebula" cx="50%" cy="50%" r="50%">
+										<stop offset="0%" stop-color="#ec4899" stop-opacity="0.25"/>
+										<stop offset="60%" stop-color="#a855f7" stop-opacity="0.15"/>
+										<stop offset="100%" stop-color="#3b82f6" stop-opacity="0.05"/>
+									</radialGradient>
+									
+									<!-- Multi-color gradient for pentagon border stroke -->
+									<linearGradient id="pentagon-rainbow" x1="0%" y1="0%" x2="100%" y2="100%">
+										<stop offset="0%" stop-color="#a855f7"/>   <!-- Zodiac: purple -->
+										<stop offset="25%" stop-color="#ec4899"/>  <!-- MBTI: pink -->
+										<stop offset="50%" stop-color="#f59e0b"/>  <!-- Passions: amber -->
+										<stop offset="75%" stop-color="#14b8a6"/>  <!-- Aversions: teal -->
+										<stop offset="100%" stop-color="#3b82f6"/> <!-- Energy: blue -->
+									</linearGradient>
+								</defs>
+
+								<!-- Grid Rings -->
+								<polygon points={getPentagonPoints(70)} fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+								<polygon points={getPentagonPoints(52.5)} fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+								<polygon points={getPentagonPoints(35)} fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+								<polygon points={getPentagonPoints(17.5)} fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+
+								<!-- Axis Lines -->
+								{#each axisPoints as pt, i}
+									<line x1="100" y1="100" x2={pt.x} y2={pt.y} stroke={['#a855f7', '#ec4899', '#f59e0b', '#14b8a6', '#3b82f6'][i]} stroke-opacity="0.25" stroke-width="1.5" />
+								{/each}
+
+								<!-- Main Compatibility Shape (Gradient Fill & Stroke) -->
+								<polygon points={pointsString} fill="url(#pentagon-nebula)" stroke="url(#pentagon-rainbow)" stroke-width="2.5" class="transition-all duration-700" style="filter: drop-shadow(0 0 6px rgba(236, 72, 153, 0.3))" />
+
+								<!-- Data Dots -->
+								{#each dots as dot}
+									<circle cx={dot.x} cy={dot.y} r="4.5" fill={dot.color} stroke="#fff" stroke-width="1.5" class="transition-all duration-500" />
+								{/each}
+							</svg>
+						</div>
+
+						<!-- Details list -->
+						<div class="grid grid-cols-2 gap-x-6 gap-y-3.5 w-full text-xs">
+							<div class="space-y-1">
+								<div class="flex items-center justify-between text-white/50">
+									<span>Zodiac Alignment</span>
+									<span class="font-bold font-mono" style="color: #a855f7">{subScores.zodiac}%</span>
+								</div>
+								<div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+									<div class="h-full bg-purple-500" style="width: {subScores.zodiac}%"></div>
+								</div>
 							</div>
-							<h3 class="font-bold text-lg mb-2">Deep Chemistry Analysis</h3>
-							<p class="text-[11px] text-white/50 leading-relaxed mb-6">
-								Unlock premium to read how {stageName} perceives you, dangerous traits, and a custom message.
-							</p>
-							<button onclick={handleUnlock} class="cursor-pointer px-6 py-2.5 rounded-full bg-white text-black text-xs font-bold hover:bg-white/90 transition-all shadow-[0_0_15px_rgba(255,255,255,0.25)] active:scale-95">
-								Unlock for $3
-							</button>
+							<div class="space-y-1">
+								<div class="flex items-center justify-between text-white/50">
+									<span>MBTI Synergy</span>
+									<span class="font-bold font-mono" style="color: #ec4899">{subScores.mbti}%</span>
+								</div>
+								<div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+									<div class="h-full bg-pink-500" style="width: {subScores.mbti}%"></div>
+								</div>
+							</div>
+							<div class="space-y-1">
+								<div class="flex items-center justify-between text-white/50">
+									<span>Passion Resonance</span>
+									<span class="font-bold font-mono" style="color: #f59e0b">{subScores.passions}%</span>
+								</div>
+								<div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+									<div class="h-full bg-amber-500" style="width: {subScores.passions}%"></div>
+								</div>
+							</div>
+							<div class="space-y-1">
+								<div class="flex items-center justify-between text-white/50">
+									<span>Aversion Sync</span>
+									<span class="font-bold font-mono" style="color: #14b8a6">{subScores.aversions}%</span>
+								</div>
+								<div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+									<div class="h-full bg-teal-500" style="width: {subScores.aversions}%"></div>
+								</div>
+							</div>
+							<div class="col-span-2 space-y-1 pt-1">
+								<div class="flex items-center justify-between text-white/50">
+									<span>Total Energy Index</span>
+									<span class="font-bold font-mono" style="color: #3b82f6">{subScores.energy}%</span>
+								</div>
+								<div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+									<div class="h-full bg-blue-500" style="width: {subScores.energy}%"></div>
+								</div>
+							</div>
 						</div>
 					</div>
-				{/if}
+				</div>
 			</div>
 		</div>
-		
-		<!-- Bottom Section: AI Generated Cards -->
-		<div class="border-t border-white/5 pt-12">
-			<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+
+		<!-- Cosmic Credentials Section: K-Pop Concert Ticket (Free feature) -->
+		<div class="border-t border-white/5 pt-16 mb-20">
+			<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 text-center md:text-left">
 				<div>
-					<h2 class="text-xl font-bold tracking-tight">✦ AI Card Generator</h2>
-					<p class="text-xs text-white/40 mt-1">Upload your photo — AI will generate 4 unique Duo cards featuring both of your faces together</p>
+					<h2 class="text-2xl md:text-3xl font-serif text-white">Stellar Concert Pass</h2>
+					<p class="text-xs text-white/40 mt-1">Your official collectible K-Pop Synergy Concert Pass. Scan the QR code to verify your connection!</p>
 				</div>
-				
-				{#if data.isPremium}
-					<div class="flex flex-wrap items-center gap-3">
-						<input
-							bind:this={fileInput}
-							type="file"
-							accept="image/jpeg,image/png,image/webp"
-							class="hidden"
-							onchange={onPhotoChosen}
-						/>
-						{#if photoUrl}
-							<div class="flex items-center gap-2 bg-white/5 border border-white/5 px-4 py-2 rounded-full text-xs">
-								<span class="w-2 h-2 rounded-full bg-green-500"></span>
-								<span class="text-white/70">Photo uploaded</span>
-								<button onclick={() => fileInput?.click()} disabled={uploading} class="text-white hover:text-white/70 font-semibold ml-2 border-l border-white/10 pl-2">Replace</button>
-								<button onclick={removePhoto} disabled={uploading} class="cursor-pointer text-red-400 hover:text-red-300 font-semibold ml-1">Remove</button>
+				<span class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[9px] font-bold text-white/50 uppercase tracking-widest mx-auto md:mx-0 w-fit font-mono">Free Souvenir</span>
+			</div>
+
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+				<!-- Left 8 cols: K-Pop Ticket Card Wrapper -->
+				<div class="lg:col-span-8 flex flex-col justify-between gap-4">
+					<!-- K-Pop Ticket Card -->
+					<div id="kpop-ticket-card" class="rounded-[2rem] bg-gradient-to-r from-[#0d0d15] via-[#10101c] to-[#0d0d15] relative overflow-hidden flex flex-col md:flex-row shadow-2xl min-h-[260px] group">
+					
+					<!-- Holographic Scan Overlay -->
+					<div class="absolute inset-0 bg-gradient-to-tr from-purple-500/5 via-transparent to-pink-500/5 pointer-events-none z-15"></div>
+
+
+					<!-- Left/Right Ticket Notch Cuts (No border, masks perfectly) -->
+					<div class="hidden md:block absolute top-1/2 -translate-y-1/2 -left-3.5 w-7 h-7 bg-[#050507] rounded-full z-20"></div>
+					<div class="hidden md:block absolute top-1/2 -translate-y-1/2 -right-3.5 w-7 h-7 bg-[#050507] rounded-full z-20"></div>
+					
+					<!-- Stub divider notch cuts (No border, masks perfectly) -->
+					<div class="hidden md:block absolute top-0 left-[72%] -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-[#050507] rounded-full z-20"></div>
+					<div class="hidden md:block absolute bottom-0 left-[72%] translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-[#050507] rounded-full z-20"></div>
+
+					<!-- MAIN CONCERT TICKET BODY -->
+					<div class="flex-1 p-6 md:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-dashed border-white/10 md:max-w-[72%] relative z-10">
+						<!-- Header -->
+						<div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+							<div class="flex items-center gap-2">
+								<!-- K-Pop Stage Icon -->
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--idol-color)" stroke-width="2" class="animate-pulse"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+								<span class="text-white text-xs font-mono font-black tracking-widest">K-CHEMISTRY SYNERGY PASS</span>
 							</div>
-							<button onclick={generateAllAICards} disabled={generatingCards || uploading} class="cursor-pointer px-5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-lg active:scale-95">
-								{#if generatingCards}
-									<span class="flex items-center justify-center gap-2">
-										<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Generating...
-									</span>
-								{:else if cardsGenerated}
-									<span class="flex items-center justify-center gap-2">
-										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 22v-6h6"/></svg> Regenerate
-									</span>
-								{:else}
-									✦ Generate 4 AI Cards
-								{/if}
-							</button>
+							<span class="text-[9px] font-mono px-2 py-0.5 rounded bg-white/5 border border-white/15 text-white/50 tracking-wider">CONCERT TICKET</span>
+						</div>
+
+						<!-- Details grid -->
+						<div class="grid grid-cols-2 gap-y-4 gap-x-2 my-4">
+							<div class="space-y-0.5">
+								<span class="text-[8px] font-bold uppercase tracking-widest text-white/30 font-mono">PASSENGER NAME</span>
+								<p class="text-base font-black text-white font-mono truncate">{userName.toUpperCase()}</p>
+							</div>
+
+							<div class="space-y-0.5 text-right">
+								<span class="text-[8px] font-bold uppercase tracking-widest text-white/30 font-mono">ACCESS ORBIT</span>
+								<p class="text-base font-black font-mono truncate" style="color: var(--idol-color)">{stageName.toUpperCase()}</p>
+							</div>
+
+							<div class="space-y-0.5">
+								<span class="text-[8px] font-bold uppercase tracking-widest text-white/30 font-mono">SECTOR ZONING</span>
+								<p class="text-[11px] font-black text-white font-mono uppercase tracking-wider">{idolGroup || 'GLOBAL'} ZONE / AST-09</p>
+							</div>
+
+							<div class="space-y-0.5 text-right">
+								<span class="text-[8px] font-bold uppercase tracking-widest text-white/30 font-mono">CALIBRATION DATE</span>
+								<p class="text-[11px] font-black text-white font-mono">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+							</div>
+						</div>
+
+						<!-- Ticket details footer -->
+						<div class="grid grid-cols-3 gap-2 text-[9px] font-mono text-white/40 uppercase pt-3 border-t border-white/5">
+							<div>
+								<span class="block text-[7px] text-white/20 font-bold">SEAT</span>
+								<span class="text-white font-bold">11F</span>
+							</div>
+							<div>
+								<span class="block text-[7px] text-white/20 font-bold">CLASS</span>
+								<span class="text-white font-bold" style="color: var(--idol-color)">VIP SYNERGY</span>
+							</div>
+							<div>
+								<span class="block text-[7px] text-white/20 font-bold">RESONANCE</span>
+								<span class="text-white font-bold">{data.test.score}% MATCH</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- VERTICAL TEAR DIVIDER HOLOGRAPHIC FOIL STAMP -->
+					<div class="absolute top-1/2 left-[72%] -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full z-20 flex items-center justify-center border border-white/20 shadow-2xl transition-transform duration-1000 group-hover:rotate-180" style="background: radial-gradient(circle, var(--idol-color) 0%, #111119 120%); box-shadow: 0 0 15px rgba(var(--idol-color-rgb), 0.4)">
+						<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-white"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+					</div>
+
+					<!-- TICKET STUB PORTION (Right 28%) with Dynamic Colored QR Code -->
+					<div class="flex-[0_0_28%] p-6 md:p-8 flex flex-col justify-between items-center text-center relative z-10 bg-white/[0.01]">
+						<div class="space-y-0.5">
+							<span class="text-[7px] font-mono text-white/25 uppercase tracking-widest">SCAN TO VERIFY</span>
+							<p class="text-xs font-mono font-bold text-white">STAGE TICKET</p>
+						</div>
+
+						<!-- Colored QR Code Image from goqr.me API matching Idol Color -->
+						<div class="w-24 h-24 bg-[#0a0a0f] border border-white/10 rounded-xl p-1.5 flex items-center justify-center overflow-hidden shadow-inner my-2">
+							<img 
+								src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={encodeURIComponent('https://k-chemistry.com/result/' + data.test.id)}&color={idolColorHex}&bgcolor=0a0a0f" 
+								alt="Result Verification QR Code" 
+								class="w-full h-full object-contain filter brightness-110"
+							/>
+						</div>
+
+						<div class="text-[7px] font-mono text-white/30 uppercase tracking-wider">
+							#{data.test.id.slice(0, 8).toUpperCase()}
+						</div>
+					</div>
+				</div>
+
+				<!-- Download/Share Actions -->
+				<div class="mt-2 flex flex-wrap items-center gap-4">
+					<button 
+						onclick={downloadTicket} 
+						disabled={downloading}
+						class="cursor-pointer px-6 py-3.5 rounded-2xl bg-white text-black font-mono text-xs font-bold transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none flex items-center gap-2.5 shadow-[0_0_20px_rgba(255,255,255,0.15)]"
+					>
+						{#if downloading}
+							<svg class="animate-spin h-3.5 w-3.5 text-black" fill="none" viewBox="0 0 24 24">
+								<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+								<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+							</svg>
+							GENERATING TICKET...
 						{:else}
-							<button onclick={() => fileInput?.click()} disabled={uploading} class="px-5 py-2 rounded-full bg-white text-black text-xs font-bold hover:bg-white/90 transition-all">
-								{#if uploading}
-									<span class="flex items-center gap-2"><svg class="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Uploading...</span>
-								{:else}
-									<span class="flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Upload Photo</span>
-								{/if}
-							</button>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+							DOWNLOAD CONCERT TICKET (PNG)
 						{/if}
+					</button>
+					
+					<button 
+						onclick={copyLink} 
+						class="cursor-pointer px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-xs font-bold transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2.5 shadow-md"
+					>
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+						{copied ? 'COPIED LINK!' : 'COPY SHARABLE RESULT LINK'}
+					</button>
+				</div>
+			</div>
+
+				<!-- Right 4 cols: Stamp & Daily Advice -->
+				<div class="lg:col-span-4 flex flex-col gap-6">
+					<!-- Cosmic Chemistry Stamp -->
+					<div class="rounded-[2rem] bg-white/[0.02] border border-white/10 p-6 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[140px] shadow-xl group">
+						<!-- Ambient hover rotate effect on stamp -->
+						<div class="w-22 h-22 rounded-full border-2 border-dashed flex flex-col items-center justify-center p-2 relative transition-transform duration-1000 group-hover:rotate-45" style="border-color: var(--idol-color); background-color: rgba(var(--idol-color-rgb), 0.03)">
+							<!-- Inner stamp (Svelte Vector Star instead of star emoji) -->
+							<div class="w-full h-full rounded-full border border-solid flex flex-col items-center justify-center text-[7px] font-bold text-white/60 uppercase tracking-widest font-mono" style="border-color: var(--idol-color)">
+								<span class="text-[9px] flex items-center gap-1" style="color: var(--idol-color)">
+									<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" class="shrink-0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+									CALIBRATED
+									<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" class="shrink-0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+								</span>
+								<span class="my-0.5 text-white">{data.test.score}% MATCH</span>
+								<span class="text-[5px] text-white/30">{data.test.id.slice(0, 6).toUpperCase()}</span>
+							</div>
+						</div>
+						<span class="text-[9px] font-bold uppercase tracking-widest text-white/30 mt-4 font-mono">Astral Chemistry Seal</span>
+					</div>
+
+					<!-- Daily Stellar Advice -->
+					<div class="rounded-[2rem] bg-white/[0.02] border border-white/5 p-6 space-y-3 relative overflow-hidden flex-1 shadow-xl">
+						<div class="flex items-center gap-2">
+							<!-- Vector Star Icon instead of emoji -->
+							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-amber-400 shrink-0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+							<h4 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Daily Stellar Advice</h4>
+						</div>
+						<p class="text-white/60 leading-relaxed text-xs">
+							Today, {stageName}'s planetary coordinate is experiencing heightened emotional resonance. Check your synastry chart for specific daily aspects to unlock deeper insights into this cosmic connection.
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Premium Section -->
+		<div class="border-t border-white/5 pt-16 mb-20 relative">
+			<!-- Section Header -->
+			<div class="flex flex-col md:flex-row md:items-center gap-4 mb-10 text-center md:text-left">
+				<h2 class="text-2xl md:text-3xl font-serif text-white">Premium Cosmic Profile</h2>
+				{#if !data.isPremium}
+					<div class="inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold text-white/50 uppercase tracking-widest mx-auto md:mx-0 w-fit">
+						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+						Locked
+					</div>
+				{:else}
+					<div class="inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-purple-500/20 border border-purple-500/30 rounded-full text-[10px] font-bold text-purple-300 uppercase tracking-widest mx-auto md:mx-0 w-fit">
+						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+						Unlocked
 					</div>
 				{/if}
 			</div>
 
-			{#if !data.isPremium}
-				<div class="bg-white/5 border border-white/5 rounded-3xl p-10 text-center relative overflow-hidden">
-					<div class="absolute -right-20 -top-20 w-60 h-60 rounded-full opacity-[0.05]" style="background: var(--idol-color); filter: blur(50px)"></div>
-					<div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
-						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+			{#if data.isPremium && data.test.premiumData}
+				<!-- Premium Content Grid -->
+				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+					<FlipCard title="How They See You" subtitle="First Impression" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
+						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.howIdolSeesYou}</p>
+					</FlipCard>
+
+					<FlipCard title="Dangerous Side" subtitle="Your Magnetism" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
+						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.dangerousSide}</p>
+					</FlipCard>
+
+					<FlipCard title="Best Match" subtitle="Group Dynamics" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
+						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.bestMatchInGroup}</p>
+					</FlipCard>
+
+					<FlipCard title="Twin Flame & Karma" subtitle="Past Connection" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
+						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.twinFlameKarma}</p>
+					</FlipCard>
+
+					<FlipCard title="Love Language Synergy" subtitle="Affection Alignment" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
+						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.loveLanguage}</p>
+					</FlipCard>
+
+					<FlipCard title="Destiny Orbit Prophecy" subtitle="Timeline Sync" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
+						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.destinyProphecy}</p>
+					</FlipCard>
+
+					<!-- Letter Card -->
+					<div class="md:col-span-2 lg:col-span-3">
+						<FlipCard title="A Letter to You" subtitle="Secret Message" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
+							<div class="text-left italic font-serif relative pt-2">
+								<span class="absolute -top-4 -left-2 text-4xl text-white/20">“</span>
+								<p class="relative z-10 text-lg leading-relaxed text-white/90">{data.test.premiumData.idolMessage}</p>
+								<p class="text-right mt-6 font-semibold text-xs tracking-wider not-italic uppercase text-white/50">— {stageName}</p>
+							</div>
+						</FlipCard>
 					</div>
-					<h3 class="text-lg font-bold mb-2">Unlock AI Card Generator</h3>
-					<p class="text-sm text-white/50 max-w-md mx-auto mb-6">
-						Upload your photo and let AI generate 2-face and 3-star cards with {stageName}.
-					</p>
-					<button onclick={handleUnlock} class="cursor-pointer px-8 py-3 rounded-full bg-white text-black text-xs font-bold hover:bg-white/90 transition-all shadow-lg active:scale-95">
-						Upgrade to Premium
-					</button>
 				</div>
 			{:else}
-				{#if !photoUrl}
-					<div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-						<div class="flex items-center gap-3">
-							<div class="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+				<!-- Locked State: Genuine blurred teaser cards + overlay banner -->
+				<div class="relative">
+					<!-- Teaser Grid showing personalized blurred data -->
+					<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 opacity-35 filter blur-[1.8px] pointer-events-none select-none">
+						{#if data.test.premiumTeaser}
+							<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
+								<div>
+									<span class="text-[9px] font-bold text-purple-400 uppercase tracking-widest">First Impression</span>
+									<h4 class="font-serif text-lg text-white mb-2 mt-1">How They See You</h4>
+									<p class="text-xs text-white/60 leading-relaxed">{data.test.premiumTeaser.howIdolSeesYou}</p>
+								</div>
 							</div>
-							<div>
-								<h4 class="font-bold text-sm text-amber-400">Upload your photo first</h4>
-								<p class="text-xs text-white/50 mt-0.5">AI will generate beautiful cards with {stageName} based on your photo</p>
+							<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
+								<div>
+									<span class="text-[9px] font-bold text-pink-400 uppercase tracking-widest">Your Magnetism</span>
+									<h4 class="font-serif text-lg text-white mb-2 mt-1">Dangerous Side</h4>
+									<p class="text-xs text-white/60 leading-relaxed">{data.test.premiumTeaser.dangerousSide}</p>
+								</div>
 							</div>
+							<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
+								<div>
+									<span class="text-[9px] font-bold text-blue-400 uppercase tracking-widest">Group Dynamics</span>
+									<h4 class="font-serif text-lg text-white mb-2 mt-1">Best Match</h4>
+									<p class="text-xs text-white/60 leading-relaxed">{data.test.premiumTeaser.bestMatchInGroup}</p>
+								</div>
+							</div>
+							<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
+								<div>
+									<span class="text-[9px] font-bold text-amber-400 uppercase tracking-widest">Past Connection</span>
+									<h4 class="font-serif text-lg text-white mb-2 mt-1">Twin Flame & Karma</h4>
+									<p class="text-xs text-white/60 leading-relaxed">{data.test.premiumTeaser.twinFlameKarma}</p>
+								</div>
+							</div>
+							<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
+								<div>
+									<span class="text-[9px] font-bold text-teal-400 uppercase tracking-widest">Affection Alignment</span>
+									<h4 class="font-serif text-lg text-white mb-2 mt-1">Love Language Synergy</h4>
+									<p class="text-xs text-white/60 leading-relaxed">{data.test.premiumTeaser.loveLanguage}</p>
+								</div>
+							</div>
+							<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
+								<div>
+									<span class="text-[9px] font-bold text-emerald-400 uppercase tracking-widest">Timeline Sync</span>
+									<h4 class="font-serif text-lg text-white mb-2 mt-1">Destiny Orbit Prophecy</h4>
+									<p class="text-xs text-white/60 leading-relaxed">{data.test.premiumTeaser.destinyProphecy}</p>
+								</div>
+							</div>
+							<div class="md:col-span-2 lg:col-span-3 bg-white/5 border border-white/10 rounded-3xl p-6 min-h-[130px] flex flex-col justify-center">
+								<div>
+									<span class="text-[9px] font-bold text-purple-400 uppercase tracking-widest">Secret Message</span>
+									<h4 class="font-serif text-lg text-white mb-2 mt-1">A Letter to You</h4>
+									<p class="text-xs italic text-white/60 leading-relaxed font-serif">"{data.test.premiumTeaser.idolMessage}"</p>
+								</div>
+							</div>
+						{/if}
+					</div>
+
+					<!-- Clear Overlay Banner -->
+					<div class="absolute inset-0 flex items-center justify-center z-10 px-4">
+						<div class="bg-black/75 backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-8 md:p-12 w-full max-w-xl text-center shadow-2xl relative overflow-hidden group">
+							<div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-1/2 opacity-20 pointer-events-none" style="background: radial-gradient(ellipse, var(--idol-color) 0%, transparent 70%)"></div>
+							
+							<div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-6 shadow-inner">
+								<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-white/60"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+							</div>
+							
+							<h3 class="font-serif text-2xl md:text-3xl text-white mb-3">Unlock Premium Cosmic Profile</h3>
+							<p class="text-xs md:text-sm text-white/50 leading-relaxed mb-8 max-w-sm mx-auto">
+								Discover how {stageName} reacts to your vibe, your dangerous chemistry, and a personalized secret letter written directly to you!
+							</p>
+							
+							<button onclick={handleUnlock} class="cursor-pointer w-full md:w-auto px-8 py-3.5 rounded-xl bg-white text-black font-bold text-xs hover:scale-105 transition-transform shadow-[0_0_25px_rgba(255,255,255,0.25)] flex items-center justify-center gap-2.5 mx-auto">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+								Unlock Cosmic Profile ($3)
+							</button>
 						</div>
-						<button onclick={() => fileInput?.click()} disabled={uploading} class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black text-xs font-bold transition-all shrink-0">
-							{#if uploading}
-									<span class="flex items-center gap-2"><svg class="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Uploading...</span>
-								{:else}
-									<span class="flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Upload Photo</span>
-								{/if}
-						</button>
 					</div>
-				{/if}
-
-				{#if photoUrl && !cardsGenerated}
-					<div class="bg-indigo-500/5 border border-indigo-500/10 rounded-3xl p-10 text-center relative overflow-hidden">
-						<div class="absolute -right-20 -top-20 w-60 h-60 rounded-full opacity-[0.05]" style="background: var(--idol-color); filter: blur(50px)"></div>
-						<div class="w-16 h-16 rounded-full bg-indigo-500/15 flex items-center justify-center mx-auto mb-4 text-3xl">
-							<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-						</div>
-						<h3 class="text-lg font-bold mb-2">AI cards are ready to be generated!</h3>
-						<p class="text-sm text-white/50 max-w-md mx-auto mb-6">
-							Click the button — AI will generate 4 different styles of Duo photos of you and {stageName} together.
-						</p>
-						<button onclick={generateAllAICards} disabled={generatingCards} class="cursor-pointer px-8 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition-all shadow-lg active:scale-95">
-							{#if generatingCards}
-								<span class="flex items-center justify-center gap-2">
-									<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Generating AI photos...
-								</span>
-							{:else}
-								✦ Generate 4 AI Cards
-							{/if}
-						</button>
-					</div>
-				{/if}
-
-				{#if cardsGenerated && aiCards.length > 0}
-					<div class="grid grid-cols-1 sm:grid-cols-2 gap-8 max-w-3xl mx-auto">
-						{#each aiCards as card, idx}
-							<div class="group">
-								<TradingCard
-									accent={data.test.idol.color}
-									accentRgb={data.test.idol.color_rgb}
-									class="mx-auto max-w-[340px]"
-								>
-									{#snippet cornerBadge()}
-										<span class="ai-card-eyebrow">✦ {card.label.replace(' Duo', '').toUpperCase()}</span>
-									{/snippet}
-
-									{#snippet bottomLogoBar()}
-										<LogoBar color="rgba(255,255,255,0.6)">{userName} × {stageName}</LogoBar>
-									{/snippet}
-
-									<div class="relative w-full h-full rounded-lg overflow-hidden bg-[#0a0a12]">
-										{#if card.loading}
-											<div class="absolute inset-0 flex flex-col items-center justify-center gap-3 z-10 bg-[#0a0a12]">
-												<div class="w-10 h-10 rounded-full border-2 border-indigo-500/30 border-t-indigo-500 animate-spin"></div>
-												<p class="text-[10px] text-white/30 font-medium tracking-wider uppercase">AI generating...</p>
-											</div>
-											<div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.03] to-transparent animate-pulse z-10"></div>
-										{/if}
-
-										{#if card.error}
-											<div class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-4 z-20 bg-[#0a0a12]">
-												<div class="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center text-red-400">
-													<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-												</div>
-												<p class="text-xs text-red-400/70">An error occurred</p>
-												<button onclick={() => regenerateSingleCard(idx)} class="px-3 py-1 text-[10px] rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold transition-all">
-													Qayta urinish
-												</button>
-											</div>
-										{/if}
-
-										{#if card.url}
-											<img
-												src={card.url}
-												alt="{card.label} - {userName} × {stageName}"
-												class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-												style="display: {card.loading ? 'none' : 'block'}"
-												onload={() => { card.loading = false; card.error = false; }}
-												onerror={() => { card.error = true; card.loading = false; }}
-											/>
-
-											{#if !card.loading && !card.error}
-												<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end p-3 z-30">
-													<div class="flex gap-2 w-full">
-														<button onclick={() => downloadAICard(card)} class="flex-1 py-2 rounded-lg bg-white text-black text-[10px] font-bold hover:bg-white/90 transition-all flex items-center justify-center gap-1">
-															<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-															Yuklash
-														</button>
-														<button onclick={() => regenerateSingleCard(idx)} class="py-2 px-3 rounded-lg bg-white/20 backdrop-blur-sm text-white text-[10px] font-bold hover:bg-white/30 transition-all">
-															🔄
-														</button>
-													</div>
-												</div>
-											{/if}
-										{/if}
-									</div>
-								</TradingCard>
-							</div>
-						{/each}
-					</div>
-
-					<div class="mt-8 flex justify-center">
-						<button onclick={generateAllAICards} disabled={generatingCards} class="cursor-pointer px-6 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/70 transition-all">
-							{#if generatingCards}
-								<span class="flex items-center justify-center gap-2">
-									<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Generating...
-								</span>
-							{:else}
-								<span class="flex items-center justify-center gap-2">
-									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 22v-6h6"/></svg> Regenerate All
-								</span>
-							{/if}
-						</button>
-					</div>
-				{/if}
+				</div>
 			{/if}
+		</div>
+		
+		<!-- Bottom Section: Redirect to Studio for Card Gen -->
+		<div class="border-t border-white/5 pt-12">
+			<div class="rounded-3xl bg-gradient-to-r from-purple-900/20 via-[#0a0a0f] to-pink-900/20 border border-white/10 p-8 md:p-12 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+				<div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(168,85,247,0.1)_0%,transparent_50%)] pointer-events-none"></div>
+				
+				<div class="space-y-2 relative z-10 text-center md:text-left">
+					<h2 class="text-2xl font-bold text-white tracking-wide">✦ AI Photo Trading Cards</h2>
+					<p class="text-sm text-white/50 max-w-xl">
+						Take this compatibility test to the next level. Go to the AI Studio to generate 4 high-resolution, custom styled Duo cards of you and {stageName} together.
+					</p>
+				</div>
+				
+				<div class="shrink-0 relative z-10">
+					{#if data.isPremium}
+						<a href="/studio?testId={data.test.id}" class="cursor-pointer px-8 py-4 rounded-xl text-white font-bold text-sm transition-transform hover:scale-[1.02] shadow-[0_0_20px_rgba(168,85,247,0.4)] flex items-center gap-2" style="background: linear-gradient(135deg, #7c3aed, #ec4899);">
+							Open AI Studio
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+						</a>
+					{:else}
+						<button onclick={handleUnlock} class="cursor-pointer px-8 py-4 rounded-xl text-white font-bold text-sm transition-transform hover:scale-[1.02] shadow-[0_0_20px_rgba(255,255,255,0.15)] flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/10">
+							Unlock AI Studio
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+						</button>
+					{/if}
+				</div>
+			</div>
 		</div>
 	</div>
 </div>
 	
 <!-- Auth Modal -->
-<Modal bind:open={showAuthModal} onclose={() => (showAuthModal = false)} title="Sign In Required">
-	<div class="space-y-4 p-2">
-		<p class="text-white/60 text-sm leading-relaxed">Please sign in to unlock and associate your tests and save your premium Duo Cards.</p>
-		<button onclick={signInWithGoogle} class="cursor-pointer w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white transition-all text-sm font-semibold active:scale-98">
-			<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-			Continue with Google
-		</button>
-	</div>
-</Modal>
-
-<style>
-	.ai-card-eyebrow {
-		display: inline-block;
-		font-size: 8px;
-		font-weight: 700;
-		letter-spacing: 0.18em;
-		color: var(--idol-color);
-		background: rgba(0, 0, 0, 0.55);
-		backdrop-filter: blur(8px);
-		border: 1px solid rgba(var(--idol-color-rgb), 0.35);
-		border-radius: 999px;
-		padding: 4px 9px;
-		text-transform: uppercase;
-		white-space: nowrap;
-	}
-</style>
-
+<AuthModal bind:open={showAuthModal} onclose={() => (showAuthModal = false)} description="Please sign in to unlock and associate your tests and save your premium Duo Cards." />

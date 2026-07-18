@@ -189,7 +189,7 @@
 </style>
 
 {#if !videoFailed}
-	<div class="fixed top-4 right-4 z-50 flex items-center gap-2">
+	<div class="fixed bottom-6 right-6 z-50 flex items-center gap-2">
 		<div class="glass rounded-xl overflow-hidden">
 			<div class="flex items-center gap-2.5 px-3 py-2.5">
 				<div class="flex items-end gap-[3px] h-4 flex-shrink-0">
@@ -212,7 +212,7 @@
 			</div>
 		</div>
 
-		<button onclick={toggle} class="w-9 h-9 glass rounded-xl flex items-center justify-center hover:bg-white/10 transition-colors" aria-label={soundOn ? 'Mute' : 'Unmute'}>
+		<button onclick={toggle} class="cursor-pointer w-9 h-9 glass rounded-xl flex items-center justify-center hover:bg-white/10 transition-colors" aria-label={soundOn ? 'Mute' : 'Unmute'}>
 			{#if soundOn}
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
 					<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -227,7 +227,7 @@
 			{/if}
 		</button>
 
-		<button onclick={playNext} class="w-9 h-9 glass rounded-xl flex items-center justify-center hover:bg-white/10 transition-colors" aria-label="Next track">
+		<button onclick={playNext} class="cursor-pointer w-9 h-9 glass rounded-xl flex items-center justify-center hover:bg-white/10 transition-colors" aria-label="Next track">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 				<polygon points="5 4 15 12 5 20 5 4"></polygon>
 				<line x1="19" y1="5" x2="19" y2="19"></line>

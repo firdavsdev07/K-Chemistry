@@ -5,10 +5,11 @@
 		open: boolean;
 		onclose?: () => void;
 		title?: string;
+		maxWidth?: string;
 		children?: import('svelte').Snippet;
 	}
 
-	let { open = $bindable(false), onclose, title, children }: Props = $props();
+	let { open = $bindable(false), onclose, title, maxWidth = 'max-w-md', children }: Props = $props();
 
 	function handleBackdrop(e: MouseEvent) {
 		if (e.target === e.currentTarget) onclose?.();
@@ -29,18 +30,17 @@
 	>
 		<div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
 		<div
-			class="relative w-full max-w-md glass rounded-2xl p-6 z-10"
+			class="relative w-full {maxWidth} glass rounded-2xl p-6 z-10 max-h-[90vh] overflow-y-auto scrollbar-hide"
 			transition:fly={{ y: 20, duration: 300 }}
 			role="dialog"
 			aria-modal="true"
-			aria-label={title}
+			aria-label={title || 'Modal'}
 		>
 			{#if title}
 				<div class="flex items-center justify-between mb-6">
 					<h2 class="text-xl font-semibold">{title}</h2>
-					<button
-						onclick={onclose}
-						class="p-2 rounded-xl hover:bg-white/5 transition-colors"
+					<button onclick={onclose}
+						class="cursor-pointer p-2 rounded-xl hover:bg-white/5 transition-colors"
 						aria-label="Close"
 					>
 						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -57,3 +57,8 @@
 {/if}
 
 <svelte:window onkeydown={handleKeydown} />
+
+<style>
+	.scrollbar-hide::-webkit-scrollbar { display: none; }
+	.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+</style>

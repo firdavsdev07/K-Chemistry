@@ -21,11 +21,28 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 		throw error(400, 'Invalid JSON body');
 	}
 
-	const { idolId, userName, userMBTI, userBirthDate } = body as {
+	const {
+		idolId,
+		userName,
+		userBirthYear,
+		userBirthMonth,
+		userBirthDay,
+		userHobbies,
+		userDislikes,
+		userFavColors,
+		userFavAnimals,
+		userVibeDescription
+	} = body as {
 		idolId: string;
 		userName: string;
-		userMBTI: string;
-		userBirthDate: string;
+		userBirthYear: string;
+		userBirthMonth: string;
+		userBirthDay: string;
+		userHobbies: string[];
+		userDislikes: string[];
+		userFavColors: string[];
+		userFavAnimals: string[];
+		userVibeDescription: string;
 	};
 
 	if (!idolId || !userName) {
@@ -46,8 +63,14 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 
 	const result = await runCompatibilityPipeline({
 		userName,
-		userMBTI: userMBTI || 'Unknown',
-		userBirthDate: userBirthDate || 'Unknown',
+		userBirthYear: userBirthYear || 'Unknown',
+		userBirthMonth: userBirthMonth || 'Unknown',
+		userBirthDay: userBirthDay || 'Unknown',
+		userHobbies: userHobbies || [],
+		userDislikes: userDislikes || [],
+		userFavColors: userFavColors || [],
+		userFavAnimals: userFavAnimals || [],
+		userVibeDescription: userVibeDescription || '',
 		idolName: idol.name,
 		idolGroup: idol.group_name || '',
 		idolMBTI: idol.mbti || 'Unknown',
@@ -55,18 +78,27 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 		idolKeywords: idol.keywords || []
 	});
 
+	const userBirthDate = userBirthYear && userBirthMonth && userBirthDay ? `${userBirthYear}-${userBirthMonth}-${userBirthDay}` : null;
+
 	const { data: test, error: testError } = await db
 		.from('tests')
 		.insert({
 			idol_id: idolId,
 			user_id: user?.id ?? null,
 			user_name: userName,
-			user_mbti: userMBTI || null,
-			user_birth_date: userBirthDate || null,
+			user_mbti: null,
+			user_birth_date: userBirthDate,
 			score: result.score,
 			result_data: {
 				freeInsights: result.freeInsights,
-				premiumData: result.premiumData
+				premiumData: result.premiumData,
+				userInputData: {
+					hobbies: userHobbies,
+					dislikes: userDislikes,
+					favColors: userFavColors,
+					favAnimals: userFavAnimals,
+					vibeDescription: userVibeDescription
+				}
 			}
 		})
 		.select('id')

@@ -5,6 +5,8 @@
 	import { invalidate } from '$app/navigation';
 	import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
 	import { userStore } from '$lib/stores/user';
+	import { page } from '$app/stores';
+	import Sidebar from '$lib/components/Sidebar.svelte';
 
 	interface Props {
 		data: {
@@ -83,6 +85,8 @@
 	onMount(() => {
 		userStore.update((s) => ({ ...s, loading: false }));
 	});
+
+	const pathname = $derived($page.url.pathname);
 </script>
 
 <svelte:head>
@@ -92,6 +96,17 @@
 	/>
 </svelte:head>
 
-{#if children}
-	{@render children()}
+{#if pathname === '/'}
+	{#if children}
+		{@render children()}
+	{/if}
+{:else}
+	<div class="min-h-dvh bg-[#050507] text-white">
+		<Sidebar />
+		<main class="md:pl-[260px] pb-24 md:pb-0 min-h-dvh w-full flex flex-col relative z-10">
+			{#if children}
+				{@render children()}
+			{/if}
+		</main>
+	</div>
 {/if}
