@@ -44,6 +44,33 @@
 	}
 
 	let isImageLoaded = $state(false);
+	let sharing = $state(false);
+
+	async function shareCard() {
+		sharing = true;
+		try {
+			const res = await fetch(url);
+			const blob = await res.blob();
+			const file = new File([blob], `kpop-duo-card.png`, { type: blob.type });
+
+			if (navigator.canShare && navigator.canShare({ files: [file] })) {
+				await navigator.share({
+					files: [file],
+					title: 'My AI Duo Card',
+					text: 'Check out my K-Pop AI Duo Card on K-Chemistry! ✦'
+				});
+			} else {
+				await navigator.clipboard.writeText(url);
+				alert('Direct card link copied to clipboard! Share it anywhere.');
+			}
+		} catch (err) {
+			console.error('Sharing failed:', err);
+			await navigator.clipboard.writeText(url);
+			alert('Card link copied to clipboard!');
+		} finally {
+			sharing = false;
+		}
+	}
 </script>
 
 <div 
@@ -93,6 +120,18 @@
 					title="Download Card"
 				>
 					<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+				</button>
+				<button 
+					onclick={shareCard}
+					disabled={sharing}
+					class="cursor-pointer p-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg hover:scale-105 transition-transform flex items-center justify-center disabled:opacity-50"
+					title="Share Card"
+				>
+					{#if sharing}
+						<span class="w-2.5 h-2.5 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+					{:else}
+						<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+					{/if}
 				</button>
 				<button 
 					onclick={onDelete}

@@ -6,6 +6,7 @@
 	import type { Idol } from '$lib/stores/test';
 	import { userStore } from '$lib/stores/user';
 	import AuthModal from '$lib/components/AuthModal.svelte';
+	import QRCode from 'qrcode';
 
 	interface Props {
 		data: {
@@ -21,6 +22,20 @@
 
 	function startTest() {
 		goto('/test');
+	}
+
+	function getHairstyle(name: string, gender: string | null): number {
+		if (gender === 'female') {
+			if (name.includes('Lisa') || name.includes('Jennie') || name.includes('Minji')) {
+				return 4; // Female bangs/bob
+			}
+			return 3; // Female long hair
+		} else {
+			if (name.includes('V ') || name.includes('Jimin') || name.includes('Kai') || name.includes('Taehyung')) {
+				return 2; // Male wavy
+			}
+			return 1; // Male short
+		}
 	}
 
 	async function handlePricingClick() {
@@ -58,7 +73,7 @@
 		{ en: 'Your name. Your birthday. Your energy.',             ko: '이름. 생일. 에너지.' },
 		{ en: "The universe doesn't make mistakes.",                ko: '우주는 실수를 하지 않아.' },
 		{ en: 'The stars have known all along.',                    ko: '별들은 처음부터 알고 있었어.' },
-		{ en: "There's a reason you can't stop thinking of them.", ko: '이유가 있어, 멈ultun bo\'lmagan bog\'liqlik.' }
+		{ en: "There's a reason you can't stop thinking of them.", ko: '자꾸 생각나는 데는 다 이유가 있어.' }
 	];
 	let subLine = $derived(isKo ? subPairs[pairIdx].ko : subPairs[pairIdx].en);
 
@@ -180,9 +195,36 @@
 			clearInterval(ticker);
 		};
 	});
+
+	let landingQrCode = $state('');
+
+	$effect(() => {
+		QRCode.toDataURL('https://k-chemistry.com', {
+			margin: 1,
+			width: 120,
+			color: {
+				dark: '#a855f7',
+				light: '#0a0a0f'
+			}
+		}).then(url => {
+			landingQrCode = url;
+		}).catch(err => {
+			console.error(err);
+		});
+	});
 </script>
 
 <main class="relative min-h-dvh overflow-hidden text-white">
+	<!-- Sentry Void SVG filters definition -->
+	<svg class="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
+		<defs>
+			<filter id="void-tendrils-effect">
+				<feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" result="noise" />
+				<feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
+			</filter>
+		</defs>
+	</svg>
+
 	<AudioPlayer />
 
 	<!-- Ambient Floating Glows (Breathes and moves) -->
@@ -299,91 +341,7 @@
 		</div>
 	</section>
 
-	<!-- ── FEATURED IDOLS / CHOOSE YOUR BIAS ── -->
-	<section class="relative py-24 px-6 z-10 bg-[#040408]">
-		<div class="w-full max-w-6xl mx-auto space-y-12">
-			<div class="text-center space-y-3">
-				<p class="text-purple-400 text-[10px] uppercase tracking-[0.3em]">Choose Your Orbit</p>
-				<h2 class="text-3xl sm:text-5xl font-['Playfair_Display'] text-white">Match with <span class="italic text-purple-300">Featured Idols</span></h2>
-				<p class="text-white/45 text-xs sm:text-sm max-w-md mx-auto">
-					Select your K-Pop bias below to instantly launch your cosmic compatibility reading.
-				</p>
-			</div>
 
-			<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
-				{#each data.featuredIdols as idol}
-					<button
-						onclick={() => goto(`/test?idol=${idol.id}`)}
-						use:tilt={{ max: 12, scale: 1.04 }}
-						class="cursor-pointer group relative rounded-2xl bg-white/[0.02] border border-white/5 p-4 text-center overflow-hidden transition-all duration-300 hover:bg-white/[0.04] hover:border-purple-500/20 hover:shadow-[0_15px_30px_rgba(var(--idol-color-rgb),0.15)] flex flex-col items-center justify-between min-h-[220px]"
-						style="--idol-color:{idol.color}; --idol-color-rgb:{idol.color_rgb || '168,85,247'}"
-					>
-						<!-- Dynamic Glow core behind photo -->
-						<div class="absolute -inset-4 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-full"
-							style="background: radial-gradient(circle, rgba(var(--idol-color-rgb),0.12) 0%, transparent 60%); filter:blur(15px); pointer-events:none"></div>
-
-						<!-- Void-like silhouette K-Pop avatar representation -->
-						<div class="relative w-20 h-20 rounded-full overflow-hidden bg-black/60 border border-white/10 flex items-center justify-center group-hover:scale-105 transition-transform duration-300"
-							style="box-shadow: 0 0 15px rgba(var(--idol-color-rgb),0.15)">
-							<!-- Cosmic galaxy fill inside circle -->
-							<div class="absolute inset-0 bg-gradient-to-tr from-purple-950 via-black to-pink-950 opacity-80"></div>
-							<div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(var(--idol-color-rgb),0.3)_0%,transparent_70%)]"></div>
-							<!-- Mystical hair & silhouette face felt but not visible -->
-							<svg class="w-14 h-14 text-white/20 transition-all duration-500 group-hover:text-[var(--idol-color)]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-								<!-- Hair lines flow -->
-								<path d="M22,38 Q15,18 50,13 Q85,18 78,38 Q88,58 78,78 Q50,73 22,78 Q12,58 22,38" stroke-linecap="round" stroke-linejoin="round" />
-								<!-- Shadow profile mask -->
-								<path d="M36,44 Q50,47 64,44 Q68,58 50,68 Q32,58 36,44" fill="black" opacity="0.3" />
-								<!-- Glowing stellar dots for eyes -->
-								<circle cx="44" cy="48" r="1.5" fill="currentColor" class="animate-pulse" />
-								<circle cx="56" cy="48" r="1.5" fill="currentColor" class="animate-pulse" />
-								<!-- Sparkle dot on hair -->
-								<polygon points="50,20 52,25 57,25 53,28 55,33 50,30 45,33 47,28 43,25 48,25" fill="currentColor" opacity="0.5" />
-							</svg>
-						</div>
-
-						<!-- Name & Group info -->
-						<div class="space-y-1 mt-3">
-							<h3 class="text-xs font-bold text-white tracking-wide group-hover:text-purple-300 transition-colors">{idol.name}</h3>
-							<p class="text-[9px] text-white/40 uppercase tracking-widest">{idol.group_name || 'Solo'}</p>
-						</div>
-
-						<!-- MBTI tag -->
-						<span class="mt-3 px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[8px] font-bold text-white/50 group-hover:text-white group-hover:border-purple-500/20 transition-all font-mono uppercase">
-							{idol.mbti || '????'}
-						</span>
-					</button>
-				{/each}
-
-				<!-- 100+ More Request/Find Bias card -->
-				<button
-					onclick={startTest}
-					use:tilt={{ max: 12, scale: 1.04 }}
-					class="cursor-pointer group relative rounded-2xl bg-white/[0.02] border border-white/5 p-4 text-center overflow-hidden transition-all duration-300 hover:bg-purple-950/20 hover:border-purple-500/40 hover:shadow-[0_15px_30px_rgba(168,85,247,0.25)] flex flex-col items-center justify-between min-h-[220px]"
-				>
-					<!-- Cosmic Glow core -->
-					<div class="absolute -inset-4 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-full"
-						style="background: radial-gradient(circle, rgba(168,85,247,0.15) 0%, transparent 60%); filter:blur(15px); pointer-events:none"></div>
-
-					<!-- Plus icon surrounded by dotted circle -->
-					<div class="relative w-20 h-20 rounded-full border border-dashed border-white/20 flex items-center justify-center group-hover:border-purple-400 group-hover:scale-105 transition-all duration-300">
-						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-white/40 group-hover:text-purple-400"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-					</div>
-
-					<!-- Name & Group info -->
-					<div class="space-y-1 mt-3">
-						<h3 class="text-xs font-bold text-white tracking-wide group-hover:text-purple-300 transition-colors">Request Idol</h3>
-						<p class="text-[9px] text-white/40 uppercase tracking-widest">100+ More in Database</p>
-					</div>
-
-					<!-- Request tag -->
-					<span class="mt-3 px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-[8px] font-bold text-purple-300 transition-all font-mono uppercase">
-						FIND YOUR BIAS
-					</span>
-				</button>
-			</div>
-		</div>
-	</section>
 
 	<!-- SOCIAL MEDIA SHOWCASE SECTION -->
 	<section class="relative py-32 px-6 z-10 bg-[#06060c] border-y border-white/5">
@@ -476,7 +434,11 @@
 										</div>
 
 										<div class="w-7 h-7 bg-[#0a0a0f] border border-white/10 rounded p-0.5 flex items-center justify-center">
-											<img src="https://api.qrserver.com/v1/create-qr-code/?size=40x40&data={encodeURIComponent('https://k-chemistry.com')}&color=a855f7&bgcolor=0a0a0f" alt="QR" class="w-full h-full object-contain" />
+											{#if landingQrCode}
+												<img src={landingQrCode} alt="QR" class="w-full h-full object-contain" />
+											{:else}
+												<div class="w-2.5 h-2.5 rounded-full border border-white/30 border-t-white animate-spin"></div>
+											{/if}
 										</div>
 									</div>
 
@@ -539,7 +501,11 @@
 										</div>
 
 										<div class="w-7 h-7 bg-[#0a0a0f] border border-white/10 rounded p-0.5 flex items-center justify-center">
-											<img src="https://api.qrserver.com/v1/create-qr-code/?size=40x40&data={encodeURIComponent('https://k-chemistry.com')}&color=a855f7&bgcolor=0a0a0f" alt="QR" class="w-full h-full object-contain" />
+											{#if landingQrCode}
+												<img src={landingQrCode} alt="QR" class="w-full h-full object-contain" />
+											{:else}
+												<div class="w-2.5 h-2.5 rounded-full border border-white/30 border-t-white animate-spin"></div>
+											{/if}
 										</div>
 									</div>
 
@@ -563,7 +529,7 @@
 
 								<div class="z-20 text-left pt-2 pb-6 px-2">
 									<p class="text-xs font-bold font-mono">@firdavs_dev</p>
-									<p class="text-[9px] text-white/80 mt-1">Lisa bilan compatibility natijamiz 78%! Testni k-chemistry.com da topshiring ✦ #kpop #chemistry</p>
+									<p class="text-[9px] text-white/80 mt-1">Our compatibility score with Lisa came out to 78%! Take the test at k-chemistry.com ✦ #kpop #chemistry</p>
 								</div>
 							</div>
 						{/if}
@@ -581,7 +547,7 @@
 									</div>
 
 									<p class="text-[10px] leading-relaxed text-white/90 mb-3">
-										Lisa (BLACKPINK) bilan cosmic chemistry natijamiz 78% chiqdi! Zodical moslik 89%, MBTI synergy 74%. Sizniki qancha? <span class="text-blue-400">k-chemistry.com</span> ✦
+										Our cosmic chemistry score with Lisa (BLACKPINK) came out to 78%! Zodiac compatibility is 89%, MBTI synergy is 74%. What's yours? <span class="text-blue-400">k-chemistry.com</span> ✦
 									</p>
 
 									<!-- Tweet card containing photocard + ticket details -->
@@ -640,9 +606,9 @@
 				</h2>
 
 				<p class="text-white/60 text-sm sm:text-base leading-relaxed">
-					Har bir moslik testi natijasi ijtimoiy tarmoqlar uchun maxsus moslashtirilgan. 
-					Instagram Stories, TikTok yoki Twitter formatida gologrammali Concert Ticket va AI Duo rasmlarini 
-					o'zingiz xohlagandek yuklab oling va do'stlaringizga ulashing!
+					Every compatibility test result is specifically customized for social media. 
+					Instagram Stories, TikTok or Twitter format holographic Concert Ticket and AI Duo images 
+					can be downloaded as you like and shared with your friends!
 				</p>
 
 				<!-- Toggle Tabs -->
@@ -745,13 +711,17 @@
 								<p class="text-[9px] font-mono font-bold text-white">STAGE TICKET</p>
 							</div>
 
-							<!-- Colored QR Code Image from goqr.me API matching Purple -->
+							<!-- Colored QR Code Image generated locally matching Purple -->
 							<div class="w-16 h-16 bg-[#0a0a0f] border border-white/10 rounded-xl p-1 flex items-center justify-center overflow-hidden shadow-inner my-2">
-								<img 
-									src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={encodeURIComponent('https://k-chemistry.com')}&color=a855f7&bgcolor=0a0a0f" 
-									alt="Verification QR Code" 
-									class="w-full h-full object-contain filter brightness-110"
-								/>
+								{#if landingQrCode}
+									<img 
+										src={landingQrCode} 
+										alt="Verification QR Code" 
+										class="w-full h-full object-contain filter brightness-110"
+									/>
+								{:else}
+									<div class="w-3 h-3 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>
+								{/if}
 							</div>
 
 				<div class="text-[7px] font-mono text-white/30 uppercase tracking-wider">
@@ -996,33 +966,33 @@
 				<!-- Q1 -->
 				<details class="group rounded-2xl bg-white/[0.02] border border-white/5 p-6 transition-colors duration-300 hover:bg-white/[0.04] [&_summary::-webkit-details-marker]:hidden">
 					<summary class="flex justify-between items-center cursor-pointer list-none">
-						<span class="text-sm font-bold text-white tracking-wide">Moslik tahlillari qanchalik to'g'ri?</span>
+						<span class="text-sm font-bold text-white tracking-wide">How accurate is the compatibility analysis?</span>
 						<span class="transition group-open:rotate-180 text-purple-400"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 9l-7 7-7-7"/></svg></span>
 					</summary>
 					<p class="text-xs text-white/50 leading-relaxed mt-4 pt-4 border-t border-white/5">
-						K-Chemistry sizning tug'ilgan chartingiz astrologiyasi, MBTI shaxsiyat turlari va shaxsiy qarashlaringizni zamonaviy sun'iy intellekt (AI) algoritmlari orqali tekshiradi va moslik koeffitsientini hisoblaydi. Bu tahlillar ilmiy va astrologik ma'lumotlarga asoslangan bo'lsa-da, u ko'ngilochar maqsadlarda ishlab chiqilgan.
+						K-Chemistry checks your birth chart astrology, MBTI personality types, and personal outlooks through modern artificial intelligence (AI) algorithms to calculate a compatibility score. Although these analyses are based on astrological and personality data, it is designed for entertainment purposes.
 					</p>
 				</details>
 
 				<!-- Q2 -->
 				<details class="group rounded-2xl bg-white/[0.02] border border-white/5 p-6 transition-colors duration-300 hover:bg-white/[0.04] [&_summary::-webkit-details-marker]:hidden">
 					<summary class="flex justify-between items-center cursor-pointer list-none">
-						<span class="text-sm font-bold text-white tracking-wide">Cosmic Access nima beradi?</span>
+						<span class="text-sm font-bold text-white tracking-wide">What does Cosmic Access provide?</span>
 						<span class="transition group-open:rotate-180 text-purple-400"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 9l-7 7-7-7"/></svg></span>
 					</summary>
 					<p class="text-xs text-white/50 leading-relaxed mt-4 pt-4 border-t border-white/5">
-						Cosmic Access orqali siz moslik natijalarini (Compatibility Score, MBTI breakdown, Dangerous Side) to'liq ochasiz, bayasingizdan shaxsiy maktub qabul qilasiz, gologrammali VIP Concert Ticketni yuqori sifatda yuklab olasiz va AI Duo Studio uchun 4x kreditga ega bo'lasiz.
+						With Cosmic Access, you fully unlock compatibility results (Compatibility Score, MBTI breakdown, Dangerous Side), receive a personal letter from your bias, download high-quality holographic VIP Concert Tickets, and get 4x credits for the AI Duo Studio.
 					</p>
 				</details>
 
 				<!-- Q3 -->
 				<details class="group rounded-2xl bg-white/[0.02] border border-white/5 p-6 transition-colors duration-300 hover:bg-white/[0.04] [&_summary::-webkit-details-marker]:hidden">
 					<summary class="flex justify-between items-center cursor-pointer list-none">
-						<span class="text-sm font-bold text-white tracking-wide">Yangi K-Pop a'zolarini qo'shishni so'rasa bo'ladimi?</span>
+						<span class="text-sm font-bold text-white tracking-wide">Can I request to add new K-Pop members?</span>
 						<span class="transition group-open:rotate-180 text-purple-400"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 9l-7 7-7-7"/></svg></span>
 					</summary>
 					<p class="text-xs text-white/50 leading-relaxed mt-4 pt-4 border-t border-white/5">
-						Albatta! Agar sizning sevimli bayasingiz ro'yxatda bo'lmasa, shaxsiy kabinetingiz (Dashboard) orqali yangi a'zo so'rovini yuborishingiz mumkin. Biz haftalik yangilanishlar orqali yangi guruhlar va a'zolarni qo'shib boramiz.
+						Absolutely! If your favorite bias is not in the list, you can submit a new member request through your personal Dashboard. We add new groups and members through weekly updates.
 					</p>
 				</details>
 			</div>
@@ -1106,5 +1076,10 @@
 	}
 	.group:hover .holo-sheen {
 		background-position: -50% -50%;
+	}
+
+	.group svg {
+		filter: url(#void-tendrils-effect);
+		transition: filter 0.3s ease;
 	}
 </style>

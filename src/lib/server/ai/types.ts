@@ -1,5 +1,6 @@
 export interface CompatibilityInput {
 	userName: string;
+	userMbti?: string;
 	userBirthYear: string;
 	userBirthMonth: string;
 	userBirthDay: string;

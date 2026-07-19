@@ -26,10 +26,18 @@
 	
 	// Form inputs state
 	let userName = $state('');
+	let userMbti = $state('');
 	let birthYear = $state('');
 	let birthMonth = $state('');
 	let birthDay = $state('');
 	let userVibeDescription = $state('');
+
+	const mbtiList = [
+		'INTJ', 'INTP', 'ENTJ', 'ENTP',
+		'INFJ', 'INFP', 'ENFJ', 'ENFP',
+		'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ',
+		'ISTP', 'ISFP', 'ESTP', 'ESFP'
+	];
 	
 	// Step 2: Hobbies (allow multi-select, custom SVGs for theme coherence)
 	const hobbiesList = [
@@ -309,6 +317,7 @@
 				body: JSON.stringify({
 					idolId: selectedIdol.id,
 					userName: userName.trim(),
+					userMbti: userMbti || undefined,
 					userBirthYear: birthYear,
 					userBirthMonth: birthMonth,
 					userBirthDay: birthDay,
@@ -367,15 +376,36 @@
 					<!-- ─── STEP 1: IDENTITY & VIBE ─── -->
 					{#if currentStep === 1}
 						<div class="space-y-6">
-							<div class="space-y-2">
-								<label for="name" class="block text-xs font-bold uppercase tracking-wider text-white/50 ml-1">What is your earthly name?</label>
-								<input
-									id="name"
-									type="text"
-									bind:value={userName}
-									placeholder="Type your name..."
-									class="w-full h-12 px-4 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all"
-								/>
+							<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+								<div class="md:col-span-2 space-y-2">
+									<label for="name" class="block text-xs font-bold uppercase tracking-wider text-white/50 ml-1">What is your earthly name?</label>
+									<input
+										id="name"
+										type="text"
+										bind:value={userName}
+										placeholder="Type your name..."
+										class="w-full h-12 px-4 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all"
+									/>
+								</div>
+								
+								<div class="space-y-2">
+									<label for="mbti" class="block text-xs font-bold uppercase tracking-wider text-white/50 ml-1">Your MBTI (Optional)</label>
+									<div class="relative">
+										<select
+											id="mbti"
+											bind:value={userMbti}
+											class="w-full h-12 px-4 bg-[#0c0c12] border border-white/10 rounded-xl text-sm font-medium text-white focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 cursor-pointer appearance-none"
+										>
+											<option value="" class="bg-[#0c0c12] text-white/30">Skip / Unknown</option>
+											{#each mbtiList as m}
+												<option value={m} class="bg-[#0c0c12] text-white">{m}</option>
+											{/each}
+										</select>
+										<div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-white/40">
+											<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+										</div>
+									</div>
+								</div>
 							</div>
 
 							<div class="space-y-2">

@@ -10,6 +10,7 @@ Generate a magical, entertaining, and slightly poetic reading. Never mention tha
 
 Fan Profile:
 - Name: ${input.userName}
+- MBTI: ${input.userMbti || 'Unknown'}
 - Birth Date: ${input.userBirthYear}-${input.userBirthMonth}-${input.userBirthDay} (use this full date to calculate their exact zodiac sign and Chinese zodiac animal year dynamically)
 - Hobbies/Interests: ${input.userHobbies.join(', ')}
 - Dislikes/Aversions: ${input.userDislikes.join(', ')}
@@ -38,13 +39,13 @@ Return ONLY valid JSON with this exact structure:
     "<insight 3 - 1-2 sentences about why this pairing makes sense astrologically>"
   ],
   "premiumData": {
-    "howIdolSeesYou": "<2-3 sentences from the idol's perspective, reacting to the fan's hobbies or dislikes>",
-    "dangerousSide": "<1-2 sentences about the intense or passionate aspect of this connection>",
-    "bestMatchInGroup": "<name of another member in the group and a brief reason why they align with the fan's traits>",
-    "idolMessage": "<A short personal message as if written by the idol to this fan, 2-3 sentences, romantic/friendly tone, using their name>",
-    "twinFlameKarma": "<1-2 sentences about the past life or twin flame resonance between you two, referencing zodiac signs or elements>",
-    "loveLanguage": "<1-2 sentences about how your communication and affection styles mesh (e.g. actions vs. words)>",
-    "destinyProphecy": "<1-2 sentences predicting a specific date/scenario when your paths will cross or your alignment will be at its peak>"
+    "howIdolSeesYou": "<Exactly 2 sentences reacting to their hobbies/dislikes from the idol's perspective. Must be between 20 to 24 words.>",
+    "dangerousSide": "<Exactly 1-2 sentences about the intense aspect of this pairing. Must be between 18 to 22 words.>",
+    "bestMatchInGroup": "<name of member and brief reason why they align. Keep it under 20 words.>",
+    "idolMessage": "<A personal message from the idol using their name. Must be exactly 2 sentences and between 24 to 28 words.>",
+    "twinFlameKarma": "<Exactly 1-2 sentences about astrological past-life resonance. Must be between 18 to 22 words.>",
+    "loveLanguage": "<Exactly 1-2 sentences about affection synergy. Must be between 18 to 22 words.>",
+    "destinyProphecy": "<Exactly 1-2 sentences predicting their path crossing scenario. Must be between 18 to 22 words.>"
   }
 }`;
 

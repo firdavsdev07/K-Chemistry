@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { toPng } from 'html-to-image';
 	import { goto } from '$app/navigation';
+	import QRCode from 'qrcode';
 	import ShareCard from '$lib/components/ShareCard.svelte';
 	import StarField from '$lib/components/StarField.svelte';
 	import AuthModal from '$lib/components/AuthModal.svelte';
@@ -126,6 +128,24 @@
 
 	const idolColorHex = $derived(data.test.idol.color.replace('#', ''));
 
+	let qrCodeDataUrl = $state('');
+
+	$effect(() => {
+		const resultUrl = `${window.location.origin}/result/${data.test.id}`;
+		QRCode.toDataURL(resultUrl, {
+			margin: 1,
+			width: 120,
+			color: {
+				dark: `#${idolColorHex}`,
+				light: '#0a0a0f'
+			}
+		}).then(url => {
+			qrCodeDataUrl = url;
+		}).catch(err => {
+			console.error('Failed to generate local QR Code:', err);
+		});
+	});
+
 	// Animated score
 	let displayScore = $state(0);
 	let mounted = $state(false);
@@ -148,6 +168,7 @@
 	}
 
 	onMount(() => {
+		exportStory = data.isPremium;
 		applyIdolColor(data.test.idol.color, data.test.idol.color_rgb);
 		mounted = true;
 
@@ -219,6 +240,295 @@
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}
+
+	let downloadingCard = $state(false);
+	let sharingCard = $state(false);
+
+	async function downloadShareCard() {
+		const node = document.getElementById('kpop-share-card');
+		if (!node) return;
+		downloadingCard = true;
+		try {
+			await new Promise(resolve => setTimeout(resolve, 150));
+			const dataUrl = await toPng(node, {
+				cacheBust: true,
+				pixelRatio: 2,
+				style: {
+					transform: 'scale(1)',
+					borderRadius: '1.5rem'
+				}
+			});
+			const link = document.createElement('a');
+			link.download = `${stageName}_Cosmic_Seal.png`;
+			link.href = dataUrl;
+			link.click();
+		} catch (err) {
+			console.error('Failed to generate card image:', err);
+			alert('Could not generate card image. Please screenshot it instead!');
+		} finally {
+			downloadingCard = false;
+		}
+	}
+
+	async function shareCardImage() {
+		const node = document.getElementById('kpop-share-card');
+		if (!node) return;
+		sharingCard = true;
+		try {
+			await new Promise(resolve => setTimeout(resolve, 150));
+			const dataUrl = await toPng(node, {
+				cacheBust: true,
+				pixelRatio: 2,
+				style: {
+					transform: 'scale(1)',
+					borderRadius: '1.5rem'
+				}
+			});
+			
+			const response = await fetch(dataUrl);
+			const blob = await response.blob();
+			const file = new File([blob], `${stageName}_Cosmic_Seal.png`, { type: 'image/png' });
+			
+			if (navigator.canShare && navigator.canShare({ files: [file] })) {
+				await navigator.share({
+					files: [file],
+					title: `My Cosmic Chemistry with ${stageName}`,
+					text: `I got a ${data.test.score}% cosmic match with ${stageName} on K-Chemistry! ✦ Check yours now!`
+				});
+			} else {
+				await copyLink();
+				alert('Direct sharing not supported. Result link copied to clipboard so you can paste it anywhere!');
+			}
+		} catch (err) {
+			console.error('Sharing failed:', err);
+			await copyLink();
+			alert('Failed to share directly. Result link copied to clipboard!');
+		} finally {
+			sharingCard = false;
+		}
+	}
+
+	let sharingTicket = $state(false);
+
+	async function shareTicketImage() {
+		const node = document.getElementById('kpop-ticket-card');
+		if (!node) return;
+		sharingTicket = true;
+		try {
+			await new Promise(resolve => setTimeout(resolve, 150));
+			const dataUrl = await toPng(node, {
+				cacheBust: true,
+				pixelRatio: 2,
+				style: {
+					transform: 'scale(1)',
+					borderRadius: '2rem'
+				}
+			});
+			
+			const response = await fetch(dataUrl);
+			const blob = await response.blob();
+			const file = new File([blob], `${stageName}_Concert_Pass.png`, { type: 'image/png' });
+			
+			if (navigator.canShare && navigator.canShare({ files: [file] })) {
+				await navigator.share({
+					files: [file],
+					title: `My Concert Pass with ${stageName}`,
+					text: `I got a ${data.test.score}% cosmic match with ${stageName} on K-Chemistry! ✦ Check your resonance!`
+				});
+			} else {
+				await copyLink();
+				alert('Direct sharing not supported. Result link copied to clipboard!');
+			}
+		} catch (err) {
+			console.error('Sharing ticket failed:', err);
+			await copyLink();
+			alert('Failed to share ticket directly. Result link copied to clipboard!');
+		} finally {
+			sharingTicket = false;
+		}
+	}
+
+	let downloadingAll = $state(false);
+	let sharingAll = $state(false);
+
+	async function downloadAll() {
+		downloadingAll = true;
+		try {
+			await downloadShareCard();
+			// Short delay so browser doesn't block concurrent downloads
+			await new Promise(resolve => setTimeout(resolve, 350));
+			await downloadTicket();
+		} catch (err) {
+			console.error('Failed to download all:', err);
+		} finally {
+			downloadingAll = false;
+		}
+	}
+
+	async function shareAll() {
+		const cardNode = document.getElementById('kpop-share-card');
+		const ticketNode = document.getElementById('kpop-ticket-card');
+		if (!cardNode || !ticketNode) return;
+		sharingAll = true;
+		try {
+			// Capture both nodes
+			const [cardUrl, ticketUrl] = await Promise.all([
+				toPng(cardNode, {
+					cacheBust: true,
+					pixelRatio: 2,
+					style: { transform: 'scale(1)', borderRadius: '1.5rem' }
+				}),
+				toPng(ticketNode, {
+					cacheBust: true,
+					pixelRatio: 2,
+					style: { transform: 'scale(1)', borderRadius: '2rem' }
+				})
+			]);
+
+			const [cardRes, ticketRes] = await Promise.all([
+				fetch(cardUrl),
+				fetch(ticketUrl)
+			]);
+
+			const [cardBlob, ticketBlob] = await Promise.all([
+				cardRes.blob(),
+				ticketRes.blob()
+			]);
+
+			const cardFile = new File([cardBlob], `${stageName}_Cosmic_Seal.png`, { type: 'image/png' });
+			const ticketFile = new File([ticketBlob], `${stageName}_Concert_Pass.png`, { type: 'image/png' });
+
+			const filesArray = [cardFile, ticketFile];
+
+			if (navigator.canShare && navigator.canShare({ files: filesArray })) {
+				await navigator.share({
+					files: filesArray,
+					title: `My Cosmic Chemistry with ${stageName}`,
+					text: `I got a ${data.test.score}% compatibility match with ${stageName}! Check yours on K-Chemistry!`
+				});
+			} else {
+				await copyLink();
+				alert('Multi-file sharing not supported on this browser. Share link copied to clipboard!');
+			}
+		} catch (err) {
+			console.error('Failed to share all:', err);
+			await copyLink();
+			alert('Sharing failed. Share link copied to clipboard!');
+		} finally {
+			sharingAll = false;
+		}
+	}
+
+	let showExportModal = $state(false);
+	let exportCard = $state(true);
+	let exportTicket = $state(true);
+	let exportStory = $state(false);
+	let exporting = $state(false);
+	let sharing = $state(false);
+
+	let downloadingStory = $state(false);
+	async function downloadStoryCard() {
+		const node = document.getElementById('kpop-premium-story-card');
+		if (!node) return;
+		downloadingStory = true;
+		try {
+			await new Promise(resolve => setTimeout(resolve, 150));
+			const dataUrl = await toPng(node, {
+				cacheBust: true,
+				pixelRatio: 2,
+				style: {
+					transform: 'scale(1)',
+					borderRadius: '1.5rem'
+				}
+			});
+			const link = document.createElement('a');
+			link.download = `${stageName}_Cosmic_Story.png`;
+			link.href = dataUrl;
+			link.click();
+		} catch (err) {
+			console.error('Failed to generate story card:', err);
+		} finally {
+			downloadingStory = false;
+		}
+	}
+
+	async function handleExportDownload() {
+		exporting = true;
+		try {
+			if (exportCard) {
+				await downloadShareCard();
+				await new Promise(r => setTimeout(r, 350));
+			}
+			if (exportTicket) {
+				await downloadTicket();
+				await new Promise(r => setTimeout(r, 350));
+			}
+			if (exportStory && data.isPremium) {
+				await downloadStoryCard();
+			}
+		} catch (err) {
+			console.error('Export download failed:', err);
+		} finally {
+			exporting = false;
+		}
+	}
+
+	async function handleExportShare() {
+		sharing = true;
+		try {
+			const files: File[] = [];
+			
+			if (exportCard) {
+				const cardNode = document.getElementById('kpop-share-card');
+				if (cardNode) {
+					const url = await toPng(cardNode, { cacheBust: true, pixelRatio: 2, style: { transform: 'scale(1)', borderRadius: '1.5rem' } });
+					const blob = await fetch(url).then(r => r.blob());
+					files.push(new File([blob], `${stageName}_Cosmic_Seal.png`, { type: 'image/png' }));
+				}
+			}
+
+			if (exportTicket) {
+				const ticketNode = document.getElementById('kpop-ticket-card');
+				if (ticketNode) {
+					const url = await toPng(ticketNode, { cacheBust: true, pixelRatio: 2, style: { transform: 'scale(1)', borderRadius: '2rem' } });
+					const blob = await fetch(url).then(r => r.blob());
+					files.push(new File([blob], `${stageName}_Concert_Pass.png`, { type: 'image/png' }));
+				}
+			}
+
+			if (exportStory && data.isPremium) {
+				const storyNode = document.getElementById('kpop-premium-story-card');
+				if (storyNode) {
+					const url = await toPng(storyNode, { cacheBust: true, pixelRatio: 2, style: { transform: 'scale(1)', borderRadius: '1.5rem' } });
+					const blob = await fetch(url).then(r => r.blob());
+					files.push(new File([blob], `${stageName}_Cosmic_Story.png`, { type: 'image/png' }));
+				}
+			}
+
+			if (files.length === 0) {
+				alert('Please select at least one item to share.');
+				sharing = false;
+				return;
+			}
+
+			if (navigator.canShare && navigator.canShare({ files })) {
+				await navigator.share({
+					files,
+					title: `My Cosmic Chemistry with ${stageName}`,
+					text: `I got a ${data.test.score}% compatibility match with ${stageName}! Check yours on K-Chemistry!`
+				});
+			} else {
+				await copyLink();
+				alert('Direct multi-file sharing not supported. Result link copied to clipboard!');
+			}
+		} catch (err) {
+			console.error('Export sharing failed:', err);
+			await copyLink();
+			alert('Sharing failed. Result link copied to clipboard!');
+		} finally {
+			sharing = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -255,6 +565,7 @@
 			<!-- Left Column: The Share Card -->
 			<div class="relative w-full max-w-[340px] aspect-[3/4] group shrink-0 mx-auto lg:mx-0">
 				<div
+					id="kpop-share-card"
 					class="w-full h-full rounded-3xl overflow-hidden transition-transform duration-150 ease-out shadow-[0_0_40px_rgba(var(--idol-color-rgb),0.15)] relative z-10"
 					style="transform: perspective(1000px) rotateX({tiltX}deg) rotateY({tiltY}deg); transform-style: preserve-3d;"
 					onmousemove={onCardTilt}
@@ -297,6 +608,8 @@
 						{/each}
 					</div>
 				</div>
+
+
 
 				<!-- Stellar Resonance Alignment Pentagon (Free Feature) -->
 				<div class="p-6 md:p-8 rounded-3xl bg-white/[0.02] border border-white/5 relative overflow-hidden">
@@ -498,13 +811,17 @@
 							<p class="text-xs font-mono font-bold text-white">STAGE TICKET</p>
 						</div>
 
-						<!-- Colored QR Code Image from goqr.me API matching Idol Color -->
+						<!-- Colored QR Code Image generated locally matching Idol Color -->
 						<div class="w-24 h-24 bg-[#0a0a0f] border border-white/10 rounded-xl p-1.5 flex items-center justify-center overflow-hidden shadow-inner my-2">
-							<img 
-								src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={encodeURIComponent('https://k-chemistry.com/result/' + data.test.id)}&color={idolColorHex}&bgcolor=0a0a0f" 
-								alt="Result Verification QR Code" 
-								class="w-full h-full object-contain filter brightness-110"
-							/>
+							{#if qrCodeDataUrl}
+								<img 
+									src={qrCodeDataUrl} 
+									alt="Result Verification QR Code" 
+									class="w-full h-full object-contain filter brightness-110"
+								/>
+							{:else}
+								<div class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>
+							{/if}
 						</div>
 
 						<div class="text-[7px] font-mono text-white/30 uppercase tracking-wider">
@@ -513,33 +830,7 @@
 					</div>
 				</div>
 
-				<!-- Download/Share Actions -->
-				<div class="mt-2 flex flex-wrap items-center gap-4">
-					<button 
-						onclick={downloadTicket} 
-						disabled={downloading}
-						class="cursor-pointer px-6 py-3.5 rounded-2xl bg-white text-black font-mono text-xs font-bold transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none flex items-center gap-2.5 shadow-[0_0_20px_rgba(255,255,255,0.15)]"
-					>
-						{#if downloading}
-							<svg class="animate-spin h-3.5 w-3.5 text-black" fill="none" viewBox="0 0 24 24">
-								<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-								<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-							</svg>
-							GENERATING TICKET...
-						{:else}
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-							DOWNLOAD CONCERT TICKET (PNG)
-						{/if}
-					</button>
-					
-					<button 
-						onclick={copyLink} 
-						class="cursor-pointer px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-xs font-bold transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2.5 shadow-md"
-					>
-						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-						{copied ? 'COPIED LINK!' : 'COPY SHARABLE RESULT LINK'}
-					</button>
-				</div>
+
 			</div>
 
 				<!-- Right 4 cols: Stamp & Daily Advice -->
@@ -599,27 +890,27 @@
 				<!-- Premium Content Grid -->
 				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 					<FlipCard title="How They See You" subtitle="First Impression" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.howIdolSeesYou}</p>
+						<p class="text-left italic font-serif text-white/90 leading-relaxed text-[15px]">{data.test.premiumData.howIdolSeesYou}</p>
 					</FlipCard>
 
 					<FlipCard title="Dangerous Side" subtitle="Your Magnetism" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.dangerousSide}</p>
+						<p class="text-left italic font-serif text-white/90 leading-relaxed text-[15px]">{data.test.premiumData.dangerousSide}</p>
 					</FlipCard>
 
 					<FlipCard title="Best Match" subtitle="Group Dynamics" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.bestMatchInGroup}</p>
+						<p class="text-left italic font-serif text-white/90 leading-relaxed text-[15px]">{data.test.premiumData.bestMatchInGroup}</p>
 					</FlipCard>
 
 					<FlipCard title="Twin Flame & Karma" subtitle="Past Connection" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.twinFlameKarma}</p>
+						<p class="text-left italic font-serif text-white/90 leading-relaxed text-[15px]">{data.test.premiumData.twinFlameKarma}</p>
 					</FlipCard>
 
 					<FlipCard title="Love Language Synergy" subtitle="Affection Alignment" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.loveLanguage}</p>
+						<p class="text-left italic font-serif text-white/90 leading-relaxed text-[15px]">{data.test.premiumData.loveLanguage}</p>
 					</FlipCard>
 
 					<FlipCard title="Destiny Orbit Prophecy" subtitle="Timeline Sync" color="var(--idol-color)" colorRgb={data.test.idol.color_rgb}>
-						<p class="text-left text-white/80 leading-relaxed text-sm">{data.test.premiumData.destinyProphecy}</p>
+						<p class="text-left italic font-serif text-white/90 leading-relaxed text-[15px]">{data.test.premiumData.destinyProphecy}</p>
 					</FlipCard>
 
 					<!-- Letter Card -->
@@ -747,3 +1038,185 @@
 	
 <!-- Auth Modal -->
 <AuthModal bind:open={showAuthModal} onclose={() => (showAuthModal = false)} description="Please sign in to unlock and associate your tests and save your premium Duo Cards." />
+
+<!-- Floating Export Trigger Button -->
+{#if mounted}
+	<div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-fit shrink-0">
+		<button 
+			onclick={() => showExportModal = true}
+			class="cursor-pointer px-7 py-4 rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 hover:brightness-110 text-white font-mono text-xs font-black transition-all hover:scale-105 active:scale-95 shadow-[0_8px_32px_rgba(168,85,247,0.4)] flex items-center gap-2.5 border border-white/20"
+		>
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+			EXPORT & SHARE STUDIO ✦
+		</button>
+	</div>
+{/if}
+
+<!-- Export Studio Modal -->
+{#if showExportModal}
+	<div class="fixed inset-0 z-50 bg-[#050507]/80 backdrop-blur-md flex items-center justify-center p-4" transition:fade={{ duration: 200 }}>
+		<div class="bg-[#0a0a0f] border border-white/10 rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl relative p-6 md:p-8 space-y-6 text-left">
+			<div class="space-y-1">
+				<h3 class="text-xl font-bold font-serif text-white flex items-center gap-2">
+					<span>Export & Share Studio</span>
+					<span class="text-xs px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-300 font-mono">v1.2</span>
+				</h3>
+				<p class="text-xs text-white/50">Select the assets you want to download or share directly to your stories.</p>
+			</div>
+
+			<div class="space-y-3">
+				<!-- Option 1: Cosmic Match Card -->
+				<label class="cursor-pointer flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/10 transition-all select-none">
+					<input type="checkbox" bind:checked={exportCard} class="w-4 h-4 rounded border-white/10 text-purple-600 focus:ring-0 focus:ring-offset-0 bg-black/40" />
+					<div class="space-y-0.5">
+						<span class="block text-xs font-bold text-white uppercase tracking-wider font-mono">✦ Cosmic Match Card</span>
+						<span class="block text-[10px] text-white/40">The 3:4 holographic compatibility card</span>
+					</div>
+				</label>
+
+				<!-- Option 2: Concert Ticket Pass -->
+				<label class="cursor-pointer flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/10 transition-all select-none">
+					<input type="checkbox" bind:checked={exportTicket} class="w-4 h-4 rounded border-white/10 text-purple-600 focus:ring-0 focus:ring-offset-0 bg-black/40" />
+					<div class="space-y-0.5">
+						<span class="block text-xs font-bold text-white uppercase tracking-wider font-mono">✦ Stellar Concert Ticket</span>
+						<span class="block text-[10px] text-white/40">Your official souvenir VIP Synergy Ticket</span>
+					</div>
+				</label>
+
+				<!-- Option 3: Premium Story Card -->
+				{#if data.isPremium}
+					<label class="cursor-pointer flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/10 transition-all select-none">
+						<input type="checkbox" bind:checked={exportStory} class="w-4 h-4 rounded border-white/10 text-purple-600 focus:ring-0 focus:ring-offset-0 bg-black/40" />
+						<div class="space-y-0.5">
+							<span class="block text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
+								✦ Cosmic Story Card
+								<span class="text-[7px] px-1.5 py-0.5 rounded bg-pink-500/10 border border-pink-500/20 text-pink-400 font-bold uppercase tracking-widest font-mono">9:16 Story</span>
+							</span>
+							<span class="block text-[10px] text-white/40">Your premium readings rendered as a Story Card</span>
+						</div>
+					</label>
+				{:else}
+					<div 
+						onclick={handleUnlock}
+						class="cursor-pointer flex items-center gap-4 p-4 rounded-2xl bg-white/[0.01] hover:bg-white/[0.02] border border-white/5 border-dashed transition-all select-none opacity-60"
+						role="presentation"
+					>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-white/30"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+						<div class="space-y-0.5">
+							<span class="block text-xs font-bold text-white/50 uppercase tracking-wider font-mono flex items-center gap-1.5">
+								✦ Cosmic Story Card (Locked)
+								<span class="text-[7px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-white/30 font-bold uppercase tracking-widest font-mono">Premium</span>
+							</span>
+							<span class="block text-[10px] text-white/30">Unlock Premium Cosmic Profile to share this vertical card</span>
+						</div>
+					</div>
+				{/if}
+			</div>
+
+			<div class="space-y-2 pt-2">
+				<div class="flex gap-3">
+					<button 
+						onclick={handleExportShare}
+						disabled={sharing || exporting}
+						class="cursor-pointer flex-1 py-3.5 rounded-xl bg-gradient-to-r from-[#e1306c] to-[#c13584] text-white font-mono text-xs font-black transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg"
+					>
+						{#if sharing}
+							<div class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>
+							SHARING...
+						{:else}
+							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+							SHARE SELECTED
+						{/if}
+					</button>
+
+					<button 
+						onclick={handleExportDownload}
+						disabled={sharing || exporting}
+						class="cursor-pointer py-3.5 px-5 rounded-xl bg-white text-black font-mono text-xs font-bold transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+					>
+						{#if exporting}
+							<div class="w-4 h-4 rounded-full border-2 border-black/30 border-t-black animate-spin"></div>
+						{:else}
+							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+							DOWNLOAD
+						{/if}
+					</button>
+				</div>
+
+				<button 
+					onclick={() => showExportModal = false}
+					class="cursor-pointer w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white font-mono text-[10px] font-bold transition-all"
+				>
+					CLOSE STUDIO
+				</button>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<!-- Hidden Premium Story Card (Rendered off-screen for html-to-image capture) -->
+{#if data.isPremium && data.test.premiumData}
+	<div 
+		id="kpop-premium-story-card" 
+		class="fixed -left-[9999px] top-0 w-[360px] h-[640px] bg-[#050507] text-white p-6 flex flex-col justify-between rounded-3xl overflow-hidden font-sans border border-white/10" 
+		style="background: radial-gradient(circle at 50% 50%, rgba(var(--idol-color-rgb), 0.15) 0%, #050507 100%)"
+	>
+		<!-- Stars backdrop effect -->
+		<div class="absolute inset-0 opacity-40 pointer-events-none bg-[radial-gradient(ellipse_at_top,rgba(var(--idol-color-rgb),0.2)_0%,transparent_60%)]"></div>
+		
+		<!-- Header -->
+		<div class="relative z-10 flex items-center justify-between border-b border-white/10 pb-3">
+			<span class="text-[8px] font-mono tracking-widest text-purple-400 font-bold">K-CHEMISTRY COSMIC PROFILE</span>
+			<span class="text-[8px] font-mono text-white/30 uppercase">✦ PREMIUM</span>
+		</div>
+
+		<!-- Body content -->
+		<div class="relative z-10 space-y-4 my-auto">
+			<!-- Header / Score -->
+			<div class="text-center space-y-0.5">
+				<div class="text-[8px] text-white/40 uppercase tracking-widest font-mono">Resonance Score</div>
+				<div class="text-4xl font-black font-mono tracking-tight" style="color: var(--idol-color)">{data.test.score}%</div>
+				<div class="text-[10px] font-serif font-bold text-white/95 uppercase tracking-wide">{userName} & {stageName}</div>
+			</div>
+
+			<!-- 2x2 Grid of Insights -->
+			<div class="grid grid-cols-2 gap-2.5">
+				<!-- How They See You -->
+				<div class="space-y-1 bg-white/[0.02] border border-white/5 rounded-xl p-3 flex flex-col justify-between h-[105px]">
+					<span class="text-[7px] font-bold uppercase tracking-wider text-pink-400 font-mono block">How They See You</span>
+					<p class="text-[8px] italic font-serif text-white/80 leading-normal flex-1 overflow-hidden line-clamp-5">{data.test.premiumData.howIdolSeesYou}</p>
+				</div>
+
+				<!-- Dangerous Side -->
+				<div class="space-y-1 bg-white/[0.02] border border-white/5 rounded-xl p-3 flex flex-col justify-between h-[105px]">
+					<span class="text-[7px] font-bold uppercase tracking-wider text-red-400 font-mono block">Dangerous Side</span>
+					<p class="text-[8px] italic font-serif text-white/80 leading-normal flex-1 overflow-hidden line-clamp-5">{data.test.premiumData.dangerousSide}</p>
+				</div>
+
+				<!-- Love Language -->
+				<div class="space-y-1 bg-white/[0.02] border border-white/5 rounded-xl p-3 flex flex-col justify-between h-[105px]">
+					<span class="text-[7px] font-bold uppercase tracking-wider text-purple-400 font-mono block">Love Language</span>
+					<p class="text-[8px] italic font-serif text-white/80 leading-normal flex-1 overflow-hidden line-clamp-5">{data.test.premiumData.loveLanguage}</p>
+				</div>
+
+				<!-- Destiny Prophecy -->
+				<div class="space-y-1 bg-white/[0.02] border border-white/5 rounded-xl p-3 flex flex-col justify-between h-[105px]">
+					<span class="text-[7px] font-bold uppercase tracking-wider text-yellow-400 font-mono block">Destiny Prophecy</span>
+					<p class="text-[8px] italic font-serif text-white/80 leading-normal flex-1 overflow-hidden line-clamp-5">{data.test.premiumData.destinyProphecy}</p>
+				</div>
+			</div>
+
+			<!-- Secret Message (Full Width) -->
+			<div class="space-y-1 bg-white/[0.02] border border-white/5 rounded-xl p-3">
+				<span class="text-[7px] font-bold uppercase tracking-wider text-cyan-400 font-mono block">Secret Message</span>
+				<p class="text-[9px] italic text-white/80 leading-relaxed font-serif line-clamp-3">"{data.test.premiumData.idolMessage}"</p>
+			</div>
+		</div>
+
+		<!-- Footer -->
+		<div class="relative z-10 border-t border-white/5 pt-3 flex items-center justify-between font-mono text-[8px] text-white/30 uppercase">
+			<span>SECTOR: {idolGroup || 'GLOBAL'}</span>
+			<span class="text-purple-400">K-CHEMISTRY.COM</span>
+		</div>
+	</div>
+{/if}

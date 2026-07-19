@@ -24,6 +24,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 	const {
 		idolId,
 		userName,
+		userMbti,
 		userBirthYear,
 		userBirthMonth,
 		userBirthDay,
@@ -35,6 +36,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 	} = body as {
 		idolId: string;
 		userName: string;
+		userMbti?: string;
 		userBirthYear: string;
 		userBirthMonth: string;
 		userBirthDay: string;
@@ -63,6 +65,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 
 	const result = await runCompatibilityPipeline({
 		userName,
+		userMbti: userMbti || 'Unknown',
 		userBirthYear: userBirthYear || 'Unknown',
 		userBirthMonth: userBirthMonth || 'Unknown',
 		userBirthDay: userBirthDay || 'Unknown',
@@ -86,7 +89,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 			idol_id: idolId,
 			user_id: user?.id ?? null,
 			user_name: userName,
-			user_mbti: null,
+			user_mbti: userMbti || null,
 			user_birth_date: userBirthDate,
 			score: result.score,
 			result_data: {

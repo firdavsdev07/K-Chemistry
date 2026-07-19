@@ -3,7 +3,7 @@ import type { RequestHandler } from "./$types";
 import sharp from "sharp";
 import { getSupabaseAdmin } from "$lib/server/supabase";
 import { checkIsPremium } from "$lib/server/premium";
-import { getIdolRefDataUri, getUserPhotoDataUri } from "$lib/server/idol-refs";
+import { getIdolRefDataUri, getUserPhotoDataUri, idolSlug } from "$lib/server/idol-refs";
 import { hasReplicateKey, fetchWithRetry } from "$lib/server/replicate";
 import {
   stylizePhoto,
@@ -133,6 +133,43 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!profile?.photo_url) throw error(400, "Upload your photo first");
 
   const fullIdolName = idolName ?? `${idolGroup ?? ""} ${stageName}`;
+  const cardFileName = `${idolSlug(fullIdolName)}_${artStyle ?? "fantasy"}.jpg`;
+  const cardPath = `ai-cards/${userId}/${cardFileName}`;
+
+  // Check if this card was already generated with the current profile photo to save API costs
+  try {
+    const [cardFilesRes, userPhotoRes] = await Promise.all([
+      db.storage.from("user-photos").list(`ai-cards/${userId}`),
+      db.storage.from("user-photos").list(userId),
+    ]);
+
+    const existingCard = cardFilesRes.data?.find((f) => f.name === cardFileName);
+    const userPhoto = userPhotoRes.data?.find((f) => f.name === "photo.jpg");
+
+    if (existingCard && userPhoto) {
+      const cardTime = new Date(existingCard.created_at || existingCard.updated_at || 0).getTime();
+      const photoTime = new Date(userPhoto.created_at || userPhoto.updated_at || 0).getTime();
+
+      if (cardTime > photoTime) {
+        console.log(`[generate-ai-card] returning cached card for ${fullIdolName} in ${artStyle} style`);
+        const { data: cachedBlob } = await db.storage
+          .from("user-photos")
+          .download(cardPath);
+
+        if (cachedBlob) {
+          const cachedBuf = Buffer.from(await cachedBlob.arrayBuffer());
+          return json({
+            success: true,
+            url: `data:image/jpeg;base64,${cachedBuf.toString("base64")}`,
+            mode: "cache",
+          });
+        }
+      }
+    }
+  } catch (cacheErr) {
+    console.warn("[generate-ai-card] caching check failed, proceeding to generate:", cacheErr);
+  }
+
   const [userPhoto, idolRef] = await Promise.all([
     getUserPhotoDataUri(profile.photo_url),
     getIdolRefDataUri(fullIdolName),
@@ -182,11 +219,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       .jpeg({ quality: 90 })
       .toBuffer();
 
-    // Save generated card to Supabase storage for the Dashboard
-    const fileName = `ai-cards/${userId}/${Date.now()}.jpg`;
+    // Save generated card to Supabase storage with deterministic name
     await db.storage
       .from("user-photos")
-      .upload(fileName, final, { contentType: "image/jpeg" });
+      .upload(cardPath, final, { contentType: "image/jpeg", upsert: true });
 
     return json({
       success: true,

@@ -502,13 +502,18 @@
 		background: rgba(255,255,255,0.03);
 		border: 1px solid rgba(255,255,255,0.06);
 		border-radius: 10px;
-		padding: 6px 10px;
+		padding: 8px 12px;
 		text-align: center;
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
 	.seal-quote {
-		font-size: 0.65rem;
+		font-size: 0.72rem;
 		line-height: 1.4;
-		color: rgba(255,255,255,0.5);
+		color: rgba(255,255,255,0.75);
+		font-weight: 500;
 	}
 	.duo-avatars {
 		display: flex;
