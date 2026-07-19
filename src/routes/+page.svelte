@@ -364,9 +364,9 @@
 								<!-- IG story header -->
 								<div class="flex items-center justify-between pt-6">
 									<div class="flex items-center gap-2">
-										<div class="w-7 h-7 rounded-full bg-white/20 border border-white/40 flex items-center justify-center font-black text-[9px]">F</div>
+										<div class="w-7 h-7 rounded-full bg-white/20 border border-white/40 flex items-center justify-center font-black text-[9px]">S</div>
 										<div>
-											<p class="text-[9px] font-bold">firdavs_dev</p>
+											<p class="text-[9px] font-bold">sena_kpop</p>
 											<p class="text-[7px] text-white/70">1h · Cosmic Synergy</p>
 										</div>
 									</div>
@@ -378,28 +378,14 @@
 									
 									<!-- 1. AI Duo Polaroid Photocard -->
 									<div class="w-[180px] mx-auto rounded-lg bg-white p-2 pb-3 shadow-2xl rotate-[-2deg] relative z-10 transition-transform duration-500 hover:rotate-0">
-										<!-- Glowing stage photo area -->
-										<div class="w-full aspect-[1/1.1] rounded bg-gradient-to-tr from-[#2e0854] via-[#700851] to-[#0f0c24] relative overflow-hidden flex flex-col items-center justify-center">
-											<div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.35)_0%,transparent_70%)] animate-pulse"></div>
-											<!-- stage spotlights vector -->
-											<svg class="absolute top-0 w-full h-full opacity-60 text-white/20" viewBox="0 0 100 100" fill="currentColor">
-												<polygon points="10,0 50,70 20,0" />
-												<polygon points="90,0 50,70 80,0" />
-											</svg>
-											<!-- silhouettes -->
-											<div class="relative w-16 h-16 flex items-end justify-center gap-1 opacity-90">
-												<div class="w-7 h-10 bg-white/30 rounded-t-full relative">
-													<div class="w-4 h-4 bg-white/40 rounded-full absolute -top-4 left-1.5"></div>
-												</div>
-												<div class="w-6 h-12 bg-pink-500/40 rounded-t-full relative">
-													<div class="w-4 h-4 bg-pink-500/50 rounded-full absolute -top-4 left-1"></div>
-												</div>
-											</div>
+										<!-- Real AI Duo card image -->
+										<div class="w-full aspect-[3/4] rounded overflow-hidden relative">
+											<img src="/images/cosmic_duo_card.jpg" alt="AI Duo Card" class="w-full h-full object-cover" />
 											<!-- Heart sticker -->
 											<svg class="absolute top-2 right-2 text-pink-400 animate-bounce" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
 										</div>
 										<!-- polaroid label -->
-										<p class="text-[7px] text-slate-800 font-bold text-center mt-2 font-mono tracking-widest">LISA & FIRDAVS // AI DUO</p>
+										<p class="text-[7px] text-slate-800 font-bold text-center mt-2 font-mono tracking-widest">LISA & SENA // AI DUO</p>
 									</div>
 
 									<!-- 2. Test Results Rating Pills -->
@@ -430,7 +416,7 @@
 										
 										<div class="space-y-0.5 font-mono text-[7px]">
 											<p class="text-white font-bold leading-none">VIP TICKET #091FE2</p>
-											<p class="text-white/40 leading-none">PASSENGER: FIRDAVS</p>
+											<p class="text-white/40 leading-none">PASSENGER: SENA</p>
 										</div>
 
 										<div class="w-7 h-7 bg-[#0a0a0f] border border-white/10 rounded p-0.5 flex items-center justify-center">
@@ -462,21 +448,12 @@
 									
 									<!-- 1. AI Duo Polaroid Photocard -->
 									<div class="w-[170px] mx-auto rounded-lg bg-white p-2 pb-3 shadow-2xl relative z-10 transition-transform duration-500 hover:scale-105">
-										<!-- Glowing stage photo area -->
-										<div class="w-full aspect-[1/1.1] rounded bg-gradient-to-tr from-[#160d30] via-[#540870] to-[#0a0515] relative overflow-hidden flex flex-col items-center justify-center">
-											<div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.3)_0%,transparent_70%)] animate-pulse"></div>
-											<!-- silhouettes -->
-											<div class="relative w-16 h-16 flex items-end justify-center gap-1 opacity-90">
-												<div class="w-7 h-10 bg-white/30 rounded-t-full relative">
-													<div class="w-4 h-4 bg-white/40 rounded-full absolute -top-4 left-1.5"></div>
-												</div>
-												<div class="w-6 h-12 bg-purple-500/40 rounded-t-full relative">
-													<div class="w-4 h-4 bg-purple-500/50 rounded-full absolute -top-4 left-1"></div>
-												</div>
-											</div>
+										<!-- Real AI Duo card image -->
+										<div class="w-full aspect-[3/4] rounded overflow-hidden">
+											<img src="/images/cosmic_duo_card.jpg" alt="AI Duo Card" class="w-full h-full object-cover" />
 										</div>
 										<!-- polaroid label -->
-										<p class="text-[7px] text-slate-800 font-bold text-center mt-2 font-mono tracking-widest">LISA & FIRDAVS // AI DUO</p>
+										<p class="text-[7px] text-slate-800 font-bold text-center mt-2 font-mono tracking-widest">LISA & SENA // AI DUO</p>
 									</div>
 
 									<!-- 2. Match Score Synergy Stats -->
@@ -528,7 +505,7 @@
 								</div>
 
 								<div class="z-20 text-left pt-2 pb-6 px-2">
-									<p class="text-xs font-bold font-mono">@firdavs_dev</p>
+									<p class="text-xs font-bold font-mono">@sena_kpop</p>
 									<p class="text-[9px] text-white/80 mt-1">Our compatibility score with Lisa came out to 78%! Take the test at k-chemistry.com ✦ #kpop #chemistry</p>
 								</div>
 							</div>
@@ -539,9 +516,9 @@
 							<div class="w-full h-full bg-[#000000] p-4 flex flex-col justify-between text-white font-sans">
 								<div class="pt-6">
 									<div class="flex items-center gap-2 mb-3">
-										<div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-xs font-bold">F</div>
+										<div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-xs font-bold">S</div>
 										<div>
-											<p class="text-[11px] font-bold leading-tight">Firdavs <span class="text-white/40 text-[9px] font-normal">@firdavs_dev</span></p>
+											<p class="text-[11px] font-bold leading-tight">Sena <span class="text-white/40 text-[9px] font-normal">@sena_kpop</span></p>
 											<p class="text-[8px] text-white/40">Just now</p>
 										</div>
 									</div>
@@ -554,8 +531,10 @@
 									<div class="rounded-xl border border-white/10 overflow-hidden bg-gradient-to-b from-[#0d0d15] to-[#050508] p-3 text-left relative flex gap-3 items-center">
 										<!-- Miniature Polaroid Photo -->
 										<div class="w-16 rounded bg-white p-1 pb-1.5 shadow flex-shrink-0">
-											<div class="w-full aspect-square rounded bg-gradient-to-tr from-[#160d30] to-[#540870]"></div>
-											<p class="text-[5px] text-slate-800 font-bold text-center mt-1">LISA & FIRDAVS</p>
+											<div class="w-full aspect-square rounded overflow-hidden">
+												<img src="/images/cosmic_duo_card.jpg" alt="AI Duo" class="w-full h-full object-cover" />
+											</div>
+											<p class="text-[5px] text-slate-800 font-bold text-center mt-1">LISA & SENA</p>
 										</div>
 
 										<div class="flex-1 space-y-1">
@@ -566,7 +545,7 @@
 											<div class="flex justify-between items-center text-[8px] font-mono">
 												<div>
 													<p class="text-white/30 text-[5px]">PASSENGER</p>
-													<p class="font-bold text-white leading-none">FIRDAVS</p>
+													<p class="font-bold text-white leading-none">SENA</p>
 												</div>
 												<div class="text-right">
 													<p class="text-white/30 text-[5px]">BIAS</p>
@@ -663,7 +642,7 @@
 							<div class="grid grid-cols-2 gap-y-3 gap-x-2 my-2 text-left">
 								<div class="space-y-0.5">
 									<span class="text-[7px] font-bold uppercase tracking-widest text-white/30 font-mono">PASSENGER NAME</span>
-									<p class="text-xs font-black text-white font-mono truncate">FIRDAVS</p>
+									<p class="text-xs font-black text-white font-mono truncate">SENA</p>
 								</div>
 
 								<div class="space-y-0.5 text-right">
@@ -724,144 +703,94 @@
 								{/if}
 							</div>
 
-				<div class="text-[7px] font-mono text-white/30 uppercase tracking-wider">
-					#F1091FE2
+							<div class="text-[7px] font-mono text-white/30 uppercase tracking-wider">
+								#F1091FE2
+							</div>
+						</div>
+					</div>
 				</div>
 			</div>
-			</div>
 		</div>
-	</div>
-</section>
+	</section>
 
-	<!-- ── INTERACTIVE COSMIC SCANNER HUD ── -->
+	<!-- ── WHAT YOU'LL DISCOVER ── -->
 	<section class="relative py-28 px-6 z-10 bg-[#06060c] border-t border-white/5">
 		<div class="w-full max-w-5xl mx-auto space-y-16">
 			
 			<div class="text-center space-y-4">
-				<p class="text-purple-400 text-[10px] uppercase tracking-[0.3em]">Cosmic Insights</p>
+				<p class="text-pink-400 text-[10px] uppercase tracking-[0.3em]">✦ Unlock Your Reading</p>
 				<h2 class="text-3xl sm:text-5xl font-['Playfair_Display'] text-white">
-					What awaits you, <span class="italic text-purple-300">unveiled</span>
+					Four dimensions of <span class="italic text-purple-300">alignment</span>
 				</h2>
-				<p class="text-white/40 text-xs sm:text-sm max-w-md mx-auto">
-					Explore the four dimensions of alignment calculated instantly with your Cosmic Pass.
+				<p class="text-white/40 text-sm max-w-lg mx-auto leading-relaxed">
+					Every reading combines astrology, MBTI, and AI to give you a complete picture of your cosmic bond.
 				</p>
 			</div>
 
-			<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-				<!-- Left Triggers (Console controls) -->
-				<div class="lg:col-span-5 flex flex-col gap-3 justify-center">
-					{#each scanTabs as tab}
-						<button
-							onclick={() => activeScanTab = tab.id}
-							class="cursor-pointer text-left w-full rounded-2xl p-5 border transition-all duration-300 flex items-center justify-between relative overflow-hidden group {activeScanTab === tab.id ? 'bg-[#0f0c1b] border-purple-500/30 shadow-[0_0_25px_rgba(168,85,247,0.1)]' : 'bg-white/[0.01] border-white/5 hover:bg-white/[0.03] hover:border-white/10'}"
-							style="--tab-color:{tab.color}"
-						>
-							<div class="flex items-center gap-4">
-								<span class="text-xs font-mono font-bold {activeScanTab === tab.id ? 'text-purple-400' : 'text-white/30'}">{tab.num}</span>
-								<div>
-									<h3 class="text-sm font-bold text-white tracking-wide">{tab.title}</h3>
-									<span class="text-[7px] font-mono tracking-widest opacity-40 uppercase">{tab.tag}</span>
-								</div>
-							</div>
-							<div class="w-2 h-2 rounded-full {activeScanTab === tab.id ? 'bg-purple-500 shadow-[0_0_10px_#a855f7] animate-pulse' : 'bg-white/15'}"></div>
-						</button>
-					{/each}
+			<!-- 4 Feature Cards -->
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+
+				<!-- Card 1 -->
+				<div class="group relative rounded-3xl bg-white/[0.02] border border-white/8 p-8 hover:border-purple-500/30 hover:bg-[#0f0a22]/60 transition-all duration-500 overflow-hidden">
+					<div class="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-purple-600/10 blur-[40px] group-hover:bg-purple-600/20 transition-all duration-500 pointer-events-none"></div>
+					<div class="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-500/20 flex items-center justify-center mb-5">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+					</div>
+					<h3 class="text-white font-bold text-lg mb-2 font-['Playfair_Display']">Compatibility Score</h3>
+					<p class="text-white/50 text-sm leading-relaxed">A precise numerical index calculated from your zodiac resonance, birth chart, and MBTI — revealing the exact gravitational pull you share.</p>
+					<div class="mt-6 flex items-center gap-2">
+						<div class="h-1.5 flex-1 rounded-full bg-white/5 overflow-hidden"><div class="h-full w-[78%] rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></div></div>
+						<span class="text-[10px] font-mono font-bold text-purple-400">78%</span>
+					</div>
 				</div>
 
-				<!-- Right Monitor (High-tech Scanner View) -->
-				<div class="lg:col-span-7 rounded-3xl bg-black border border-white/10 p-8 flex flex-col justify-between relative overflow-hidden min-h-[380px] shadow-[inset_0_0_30px_rgba(0,0,0,0.8)]">
-					<!-- Tech crosshair corners -->
-					<div class="absolute top-4 left-4 w-3.5 h-3.5 border-t-2 border-l-2 border-white/20"></div>
-					<div class="absolute top-4 right-4 w-3.5 h-3.5 border-t-2 border-r-2 border-white/20"></div>
-					<div class="absolute bottom-4 left-4 w-3.5 h-3.5 border-b-2 border-l-2 border-white/20"></div>
-					<div class="absolute bottom-4 right-4 w-3.5 h-3.5 border-b-2 border-r-2 border-white/20"></div>
-					
-					<!-- Scan grid background overlay -->
-					<div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none"></div>
-					
-					{#if activeTabObj}
-						<!-- Holographic scanner core color aura -->
-						<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full pointer-events-none opacity-20 blur-[60px] transition-all duration-500"
-							style="background: radial-gradient(circle, {activeTabObj.color} 0%, transparent 70%)"></div>
-
-						<!-- Core visual representation -->
-						<div class="h-44 w-full flex items-center justify-center relative z-10">
-							{#if activeScanTab === 'score'}
-								<!-- High-tech radar scanner sweep -->
-								<div class="relative w-36 h-36 flex items-center justify-center">
-									<!-- Concentric scan lines -->
-									<div class="absolute inset-0 rounded-full border border-purple-500/10"></div>
-									<div class="absolute inset-4 rounded-full border border-purple-500/20 border-dashed"></div>
-									<div class="absolute inset-10 rounded-full border border-purple-500/30"></div>
-									<!-- Scan radar line sweep -->
-									<div class="absolute inset-0 rounded-full bg-gradient-to-r from-transparent via-purple-500/10 to-transparent animate-[spin_4s_linear_infinite]"></div>
-									<!-- Crosshair lines -->
-									<div class="absolute top-0 bottom-0 left-1/2 w-px bg-white/5"></div>
-									<div class="absolute left-0 right-0 top-1/2 h-px bg-white/5"></div>
-									<!-- Glowing data points -->
-									<div class="absolute top-8 left-12 w-2 h-2 rounded-full bg-pink-500 shadow-[0_0_10px_#ec4899] animate-ping"></div>
-									<div class="absolute bottom-10 right-14 w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_10px_#a855f7]"></div>
-									<!-- Numeric center read-out -->
-									<span class="text-xl font-mono font-black text-white/90 tracking-tighter">78%</span>
-								</div>
-							{:else if activeScanTab === 'eye'}
-								<!-- Glowing Aura Lens Scanner -->
-								<div class="relative w-36 h-36 flex items-center justify-center">
-									<!-- Rotating MBTI rings -->
-									<div class="absolute inset-0 rounded-full border border-dashed border-indigo-500/20 animate-[spin_40s_linear_infinite]"></div>
-									<div class="absolute inset-6 rounded-full border border-indigo-500/15"></div>
-									<!-- Eye Iris scanner -->
-									<svg class="w-20 h-20 text-indigo-400" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.8">
-										<path d="M10 50 Q50 18 90 50 Q50 82 10 50 Z" class="animate-pulse" />
-										<circle cx="50" cy="50" r="14" stroke-dasharray="3 3" class="animate-[spin_10s_linear_infinite]" />
-										<circle cx="50" cy="50" r="5" fill="currentColor" />
-										<!-- Scanner laser vertical line -->
-										<line x1="50" y1="20" x2="50" y2="80" stroke="#818cf8" stroke-width="1.5" class="animate-pulse" />
-									</svg>
-								</div>
-							{:else if activeScanTab === 'danger'}
-								<!-- Supernova Shadow Core -->
-								<div class="relative w-36 h-36 flex items-center justify-center">
-									<div class="absolute inset-2 rounded-full bg-pink-500/5 blur-xl animate-pulse"></div>
-									<!-- Pulsing star shards -->
-									<svg class="w-20 h-20 text-pink-400 animate-[spin_25s_linear_infinite]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
-										<polygon points="50,5 64,36 95,50 64,64 50,95 36,64 5,50 36,36" />
-										<polygon points="50,22 59,41 78,50 59,59 50,78 41,59 22,50 41,41" stroke-dasharray="2 2" />
-										<circle cx="50" cy="50" r="6" fill="currentColor" />
-									</svg>
-									<!-- Cosmic spark counts -->
-									<div class="absolute top-6 right-6 text-[8px] font-mono text-pink-400/60 tracking-wider">INTENSITY // 9.4</div>
-								</div>
-							{:else}
-								<!-- Live Audio Frequency Waves -->
-								<div class="relative w-full max-w-[240px] h-28 flex items-center justify-center gap-1.5">
-									<div class="w-1.5 h-12 bg-yellow-400/80 rounded-full animate-[pulse_1s_infinite_100ms] shadow-[0_0_8px_#facc15]"></div>
-									<div class="w-1.5 h-20 bg-yellow-400/90 rounded-full animate-[pulse_1s_infinite_200ms] shadow-[0_0_8px_#facc15]"></div>
-									<div class="w-1.5 h-24 bg-yellow-500 rounded-full animate-[pulse_1s_infinite_300ms] shadow-[0_0_10px_#facc15]"></div>
-									<div class="w-1.5 h-16 bg-yellow-400 rounded-full animate-[pulse_1s_infinite_400ms] shadow-[0_0_8px_#facc15]"></div>
-									<div class="w-1.5 h-20 bg-yellow-400/90 rounded-full animate-[pulse_1s_infinite_500ms] shadow-[0_0_8px_#facc15]"></div>
-									<div class="w-1.5 h-10 bg-yellow-400/70 rounded-full animate-[pulse_1s_infinite_600ms] shadow-[0_0_8px_#facc15]"></div>
-								</div>
-							{/if}
-						</div>
-
-						<!-- Text read-out console panel -->
-						<div class="space-y-3 relative z-10 text-left border-t border-white/10 pt-5">
-							<div class="flex items-center justify-between">
-								<span class="text-[8px] font-mono font-bold tracking-[0.25em]" style="color:{activeTabObj.color}">SYSTEM_STATUS // RESOLVED</span>
-								<span class="text-[8px] font-mono text-white/30 uppercase tracking-widest">{activeTabObj.tag}</span>
-							</div>
-							<h3 class="text-xl font-bold font-['Playfair_Display'] text-white leading-none">{activeTabObj.title}</h3>
-							<p class="text-xs text-white/50 leading-relaxed min-h-[50px] transition-all duration-300">{activeTabObj.desc}</p>
-						</div>
-					{/if}
+				<!-- Card 2 -->
+				<div class="group relative rounded-3xl bg-white/[0.02] border border-white/8 p-8 hover:border-indigo-500/30 hover:bg-[#0a0f22]/60 transition-all duration-500 overflow-hidden">
+					<div class="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-indigo-600/10 blur-[40px] group-hover:bg-indigo-600/20 transition-all duration-500 pointer-events-none"></div>
+					<div class="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/20 flex items-center justify-center mb-5">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+					</div>
+					<h3 class="text-white font-bold text-lg mb-2 font-['Playfair_Display']">How They See You</h3>
+					<p class="text-white/50 text-sm leading-relaxed">The specific aura, visual energy, and personality traits your bias would notice the moment you walk into the same room.</p>
+					<div class="mt-6 flex items-center gap-2 text-[10px] font-mono text-indigo-400/70">
+						<span class="px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20">AURA SCAN</span>
+						<span class="px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20">MBTI LINK</span>
+					</div>
 				</div>
+
+				<!-- Card 3 -->
+				<div class="group relative rounded-3xl bg-white/[0.02] border border-white/8 p-8 hover:border-pink-500/30 hover:bg-[#1a0a15]/60 transition-all duration-500 overflow-hidden">
+					<div class="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-pink-600/10 blur-[40px] group-hover:bg-pink-600/20 transition-all duration-500 pointer-events-none"></div>
+					<div class="w-10 h-10 rounded-2xl bg-pink-500/15 border border-pink-500/20 flex items-center justify-center mb-5">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+					</div>
+					<h3 class="text-white font-bold text-lg mb-2 font-['Playfair_Display']">Your Dangerous Side</h3>
+					<p class="text-white/50 text-sm leading-relaxed">The magnetic and intense energy that would make them nervous yet inexplicably drawn closer — a reveal of your shadow synergy.</p>
+					<div class="mt-6 flex items-center gap-2 text-[10px] font-mono text-pink-400/70">
+						<span class="px-2 py-0.5 rounded-full bg-pink-500/10 border border-pink-500/20">INTENSITY 9.4</span>
+						<span class="w-1.5 h-1.5 rounded-full bg-pink-500 animate-pulse"></span>
+					</div>
+				</div>
+
+				<!-- Card 4 -->
+				<div class="group relative rounded-3xl bg-white/[0.02] border border-white/8 p-8 hover:border-yellow-500/30 hover:bg-[#16140a]/60 transition-all duration-500 overflow-hidden">
+					<div class="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-yellow-600/10 blur-[40px] group-hover:bg-yellow-600/20 transition-all duration-500 pointer-events-none"></div>
+					<div class="w-10 h-10 rounded-2xl bg-yellow-500/15 border border-yellow-500/20 flex items-center justify-center mb-5">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+					</div>
+					<h3 class="text-white font-bold text-lg mb-2 font-['Playfair_Display']">Their Message to You</h3>
+					<p class="text-white/50 text-sm leading-relaxed">An AI-channeled personal letter capturing exactly what your bias would say if they could reach out through the stellar matrix right now.</p>
+					<div class="mt-6 italic font-serif text-yellow-300/60 text-xs border-l-2 border-yellow-500/30 pl-3 leading-relaxed">
+						"I've been watching you from the stage…"
+					</div>
+				</div>
+
 			</div>
-
 		</div>
 	</section>
 
 	<!-- PRICING PLANS -->
+
 	<section class="relative py-28 px-6 z-10 bg-[#040408]">
 		<div class="w-full max-w-4xl mx-auto space-y-16">
 			
@@ -1000,6 +929,97 @@
 		</div>
 	</section>
 
+	<!-- ── CONTACT FORM ── -->
+	<section class="relative py-28 px-6 z-10 bg-[#040408] border-t border-white/5">
+		<div class="w-full max-w-2xl mx-auto space-y-12">
+
+			<div class="text-center space-y-4">
+				<p class="text-purple-400 text-[10px] uppercase tracking-[0.3em]">Get in Touch</p>
+				<h2 class="text-3xl sm:text-4xl font-['Playfair_Display'] text-white">
+					Send us a <span class="italic text-purple-300">message</span>
+				</h2>
+				<p class="text-white/40 text-sm max-w-md mx-auto leading-relaxed">
+					Have a question, feedback, or want to request a new idol? We read every message.
+				</p>
+			</div>
+
+			<form
+				onsubmit={(e) => {
+					e.preventDefault();
+					const form = e.currentTarget as HTMLFormElement;
+					const fd = new FormData(form);
+					const email = fd.get('email');
+					const subject = fd.get('subject');
+					const message = fd.get('message');
+					window.location.href = `mailto:contact@k-chemistry.com?subject=${encodeURIComponent(String(subject))}&body=${encodeURIComponent('From: ' + email + '\n\n' + String(message))}`;
+					form.reset();
+				}}
+				class="space-y-5"
+			>
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+					<div class="space-y-2">
+						<label for="contact-name" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Your Name</label>
+						<input
+							id="contact-name"
+							name="name"
+							type="text"
+							placeholder="e.g. Sena"
+							required
+							class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
+						/>
+					</div>
+					<div class="space-y-2">
+						<label for="contact-email" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Email Address</label>
+						<input
+							id="contact-email"
+							name="email"
+							type="email"
+							placeholder="your@email.com"
+							required
+							class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
+						/>
+					</div>
+				</div>
+
+				<div class="space-y-2">
+					<label for="contact-subject" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Subject</label>
+					<select
+						id="contact-subject"
+						name="subject"
+						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white/80 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
+					>
+						<option value="General Question" class="bg-[#0c0c12]">General Question</option>
+						<option value="Idol Request" class="bg-[#0c0c12]">Request a New Idol</option>
+						<option value="Bug Report" class="bg-[#0c0c12]">Report a Bug</option>
+						<option value="Feedback" class="bg-[#0c0c12]">Feedback & Suggestions</option>
+						<option value="Payment Issue" class="bg-[#0c0c12]">Payment Issue</option>
+					</select>
+				</div>
+
+				<div class="space-y-2">
+					<label for="contact-message" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Message</label>
+					<textarea
+						id="contact-message"
+						name="message"
+						rows="5"
+						placeholder="Tell us anything — we're listening ✦"
+						required
+						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200 resize-none"
+					></textarea>
+				</div>
+
+				<button
+					type="submit"
+					class="cursor-pointer w-full py-4 rounded-xl text-white font-bold text-sm hover:scale-[1.02] active:scale-100 transition-transform shadow-[0_0_20px_rgba(168,85,247,0.3)]"
+					style="background: linear-gradient(135deg, #7c3aed, #ec4899);"
+				>
+					Send Message ✦
+				</button>
+			</form>
+
+		</div>
+	</section>
+
 	<!-- BOTTOM CTA -->
 	<section class="relative py-32 text-center overflow-hidden z-10">
 		<div class="relative max-w-xl mx-auto px-6">
@@ -1055,27 +1075,6 @@
 	@keyframes bg-drift-b {
 		0%, 100% { transform: translate(0, 0) scale(1); }
 		50% { transform: translate(-30px, 30px) scale(1.05); }
-	}
-
-	.holo-sheen {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			135deg,
-			transparent 35%,
-			rgba(255, 255, 255, 0.05) 45%,
-			rgba(var(--card-rgb), 0.2) 50%,
-			rgba(255, 255, 255, 0.05) 55%,
-			transparent 65%
-		);
-		background-size: 250% 250%;
-		background-position: 200% 200%;
-		transition: background-position 0.6s ease;
-		pointer-events: none;
-		z-index: 5;
-	}
-	.group:hover .holo-sheen {
-		background-position: -50% -50%;
 	}
 
 	.group svg {
