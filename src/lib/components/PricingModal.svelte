@@ -11,7 +11,18 @@
 </script>
 
 <Modal {open} {onclose} title="" maxWidth="max-w-4xl">
-	<div class="px-2 pb-6 pt-2 w-full mx-auto">
+	<div class="px-2 pb-6 pt-2 w-full mx-auto relative">
+		<!-- Close button -->
+		<button 
+			onclick={onclose} 
+			class="absolute -top-2 right-0 p-2 rounded-xl text-white/40 hover:text-white hover:bg-white/5 transition-all cursor-pointer z-30"
+			aria-label="Close modal"
+		>
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+				<path d="M18 6L6 18M6 6l12 12" />
+			</svg>
+		</button>
+
 		<div class="text-center mb-10">
 			<h2 class="text-3xl font-['Playfair_Display'] font-bold text-white mb-3">Choose Your Cosmic Path</h2>
 			<p class="text-white/50 text-sm max-w-md mx-auto">Unlock the full power of K-Chemistry to get deeper insights and generate AI studio photos with your bias.</p>
@@ -82,8 +93,8 @@
 					</div>
 					<h3 class="text-2xl font-bold text-white mb-2">Cosmic</h3>
 					<div class="flex items-baseline gap-1">
-						<span class="text-3xl font-bold text-white">$3</span>
-						<span class="text-white/50 text-sm">/ forever</span>
+						<span class="text-3xl font-bold text-white">$3.99</span>
+						<span class="text-white/50 text-sm">/ one-time</span>
 					</div>
 					<p class="text-purple-200/60 text-xs mt-3">Full access to everything K-Chemistry has to offer.</p>
 				</div>
@@ -95,7 +106,7 @@
 					</div>
 					<div class="flex items-start gap-3">
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2" class="shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
-						<span class="text-sm text-white font-medium">4x AI Duo Photo Studio Generation</span>
+						<span class="text-sm text-white font-medium">Generates 25 AI Duo Photos</span>
 					</div>
 					<div class="flex items-start gap-3">
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2" class="shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -118,6 +129,10 @@
 				<button onclick={oncheckout} class="cursor-pointer relative z-10 w-full py-3.5 rounded-xl text-white font-bold text-sm hover:scale-105 transition-transform shadow-[0_0_20px_rgba(168,85,247,0.4)]" style="background: linear-gradient(135deg, #7c3aed, #ec4899);">
 					Upgrade to Cosmic
 				</button>
+				
+				<a href="/pricing" onclick={onclose} class="relative z-10 text-[11px] text-white/40 hover:text-white mt-4 text-center block underline transition-colors">
+					View all membership tiers (Pro Fan & VIP Galaxy)
+				</a>
 			</div>
 		</div>
 	</div>

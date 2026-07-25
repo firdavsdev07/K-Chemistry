@@ -1,6 +1,6 @@
 <script lang="ts">
 	import StarField from '$lib/components/StarField.svelte';
-	import type { Idol } from '$lib/stores/test';
+	import type { Idol } from '$lib/types/idol';
 
 	interface Test {
 		id: string;
@@ -18,6 +18,7 @@
 		name: string | null;
 		is_premium: boolean;
 		premium_until: string | null;
+		ai_credits: number;
 	}
 
 	interface Props {
@@ -111,6 +112,21 @@
 
 					<h2 class="text-lg font-bold text-white tracking-wide">{displayName}</h2>
 					<p class="text-white/40 text-[10px] uppercase font-bold tracking-wider mt-1">{profile?.is_premium ? 'Cosmic Plan' : 'Starlight Plan'}</p>
+					{#if profile}
+						<div class="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-1 mt-3 text-amber-400 font-mono font-bold text-xs select-none shadow-sm">
+							<svg width="12" height="12" viewBox="0 0 24 24" class="animate-pulse">
+								<circle cx="12" cy="12" r="10" fill="url(#coinGradDash)" stroke="#f59e0b" stroke-width="1.5"/>
+								<path d="M12 7v10M9 9h6M9 15h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+								<defs>
+									<radialGradient id="coinGradDash" cx="50%" cy="50%" r="50%">
+										<stop offset="0%" stop-color="#fbbf24"/>
+										<stop offset="100%" stop-color="#d97706"/>
+									</radialGradient>
+								</defs>
+							</svg>
+							<span>{profile.ai_credits ?? 0} Coins</span>
+						</div>
+					{/if}
 
 					<div class="w-full h-px bg-white/5 my-6"></div>
 

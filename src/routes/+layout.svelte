@@ -96,7 +96,7 @@
 	/>
 </svelte:head>
 
-{#if pathname === '/'}
+{#if pathname === '/' || pathname.startsWith('/admin') || pathname.startsWith('/auth')}
 	{#if children}
 		{@render children()}
 	{/if}

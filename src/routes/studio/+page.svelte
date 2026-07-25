@@ -2,6 +2,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { userStore } from '$lib/stores/user';
 	import StarField from '$lib/components/StarField.svelte';
+	import ArtStylePicker from '$lib/components/studio/ArtStylePicker.svelte';
 
 	interface IdolData {
 		id: string;
@@ -22,6 +23,8 @@
 		name: string | null;
 		is_premium: boolean;
 		photo_url: string | null;
+		ai_credits: number;
+		plan_tier?: string;
 	}
 
 	interface Props {
@@ -29,6 +32,7 @@
 			profile: Profile | null;
 			tests: TestRow[];
 			photoSignedUrl: string | null;
+			customTargetSignedUrl?: string | null;
 			selectedTestId: string | null;
 			idols: IdolData[];
 		};
@@ -80,19 +84,6 @@
 		}
 	});
 
-	// Style selection with high-quality placeholder image examples
-	const styles = [
-		{ id: 'fantasy', label: 'Fantasy Duo', img: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=80', desc: 'Storybook 3D-cartoon style with a whimsical look' },
-		{ id: 'anime', label: 'Anime Duo', img: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300&auto=format&fit=crop&q=80', desc: 'Vivid Japanese 2D anime screenshot style' },
-		{ id: 'webtoon', label: 'Webtoon Duo', img: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=300&auto=format&fit=crop&q=80', desc: 'Romantic Korean manhwa webtoon digital art style' },
-		{ id: 'concept_photo', label: 'Concept Photo', img: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=300&auto=format&fit=crop&q=80', desc: 'Dreamy Y2K aesthetic polaroid concept photo style' },
-		{ id: 'cyberpunk', label: 'Cyberpunk Duo', img: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=300&auto=format&fit=crop&q=80', desc: 'Playful futuristic cyberpunk with pastel-tech jacket' },
-		{ id: 'chibi', label: 'Chibi Duo', img: 'https://images.unsplash.com/photo-1559251606-c623743a6d76?w=300&auto=format&fit=crop&q=80', desc: 'Adorable Popmart-style 3D miniature toy figurine rendering' },
-		{ id: 'dark_gothic', label: 'Dark Gothic', img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=300&auto=format&fit=crop&q=80', desc: 'Vampiric elegance with black lace, velvet, and candles' },
-		{ id: 'crayon_sketch', label: 'Cozy Crayon', img: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=300&auto=format&fit=crop&q=80', desc: 'Warm colored-pencil crayon drawing on textured paper' },
-		{ id: 'watercolor', label: 'Watercolor', img: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=300&auto=format&fit=crop&q=80', desc: 'Dreamy watercolor splashes and soft pastel washes' },
-		{ id: 'claymation', label: 'Claymation', img: 'https://images.unsplash.com/photo-1560942485-b2a11cc13456?w=300&auto=format&fit=crop&q=80', desc: 'Playful 3D clay-molded doll miniature rendering' }
-	];
 	let selectedStyle = $state('fantasy');
 
 	// Image upload/generation states
@@ -101,8 +92,17 @@
 	let photoError = $state('');
 	let fileInput = $state<HTMLInputElement>();
 
+	// Custom target photo & custom prompt for VIP Galaxy Pass
+	let customTargetUrl = $derived(data.customTargetSignedUrl);
+	let useCustomTarget = $state(false);
+	let customPrompt = $state('');
+	let customTargetFileInput = $state<HTMLInputElement>();
+	let customTargetUploading = $state(false);
+	let customTargetError = $state('');
+
 	let generating = $state(false);
 	let currentGeneratedUrl = $state<string | null>(null);
+	let isMockupResult = $state(false);
 	let generationError = $state('');
 
 	async function onPhotoChosen(e: Event) {
@@ -140,9 +140,48 @@
 		}
 	}
 
+	async function onCustomTargetChosen(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+
+		customTargetError = '';
+		customTargetUploading = true;
+		try {
+			const form = new FormData();
+			form.append('photo', file);
+			const res = await fetch('/api/upload-photo?type=custom_target', { method: 'POST', body: form });
+			if (!res.ok) {
+				const body = await res.json().catch(() => ({}));
+				customTargetError = (body as { message?: string }).message ?? 'Upload failed';
+				return;
+			}
+			await invalidateAll();
+		} catch {
+			customTargetError = 'Something went wrong. Please try again.';
+		} finally {
+			customTargetUploading = false;
+			input.value = '';
+		}
+	}
+
+	async function removeCustomTarget() {
+		customTargetUploading = true;
+		try {
+			await fetch('/api/upload-photo?type=custom_target', { method: 'DELETE' });
+			await invalidateAll();
+		} finally {
+			customTargetUploading = false;
+		}
+	}
+
 	async function generateCard() {
-		if (!targetIdol) {
+		if (!useCustomTarget && !targetIdol) {
 			generationError = 'Please select a K-Pop idol first.';
+			return;
+		}
+		if (useCustomTarget && !customTargetUrl) {
+			generationError = 'Please upload a custom target photo first.';
 			return;
 		}
 		if (!photoUrl) {
@@ -153,16 +192,20 @@
 		generating = true;
 		generationError = '';
 		currentGeneratedUrl = null;
+		isMockupResult = false;
 
 		try {
 			const res = await fetch('/api/generate-ai-card', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
-					stageName: targetIdol.name.split('(')[0].trim(),
-					idolName: targetIdol.name,
-					idolGroup: targetIdol.group_name,
-					artStyle: selectedStyle
+					stageName: useCustomTarget ? 'Custom Partner' : (targetIdol ? targetIdol.name.split('(')[0].trim() : ''),
+					idolName: useCustomTarget ? 'Custom Partner' : (targetIdol ? targetIdol.name : ''),
+					idolGroup: useCustomTarget ? 'Custom' : (targetIdol ? targetIdol.group_name : ''),
+					artStyle: selectedStyle,
+					useCustomTarget,
+					customPrompt,
+					score: useCustomTarget ? null : (selectionMode === 'test' && selectedTest ? selectedTest.score : null)
 				})
 			});
 
@@ -175,7 +218,7 @@
 			const body = await res.json();
 			if (body.success && body.url) {
 				currentGeneratedUrl = body.url;
-				// Invalidate server data so the gallery list refreshes!
+				isMockupResult = body.mode === 'mockup';
 				await invalidateAll();
 			} else {
 				generationError = 'Failed to generate card.';
@@ -215,35 +258,48 @@
 			<h1 class="text-2xl font-bold tracking-tight text-white font-['Playfair_Display']">AI Duo Studio</h1>
 			<p class="text-white/40 text-xs mt-0.5">Generate customized trading cards featuring you and your bias.</p>
 		</div>
-		<a href="/dashboard" class="text-xs text-white/50 hover:text-white flex items-center gap-1 transition-colors">
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-			Back to Dashboard
-		</a>
+		<div class="flex items-center gap-6">
+			{#if profile}
+				<div class="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/25 rounded-xl px-2.5 py-1 text-amber-400 font-mono font-bold text-xs select-none">
+					<svg width="12" height="12" viewBox="0 0 24 24" class="animate-pulse">
+						<circle cx="12" cy="12" r="10" fill="url(#coinGradStudio)" stroke="#f59e0b" stroke-width="1.5"/>
+						<path d="M12 7v10M9 9h6M9 15h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+						<defs>
+							<radialGradient id="coinGradStudio" cx="50%" cy="50%" r="50%">
+								<stop offset="0%" stop-color="#fbbf24"/>
+								<stop offset="100%" stop-color="#d97706"/>
+							</radialGradient>
+						</defs>
+					</svg>
+					<span>{profile.ai_credits ?? 0} Coins</span>
+				</div>
+			{/if}
+			<a href="/dashboard" class="text-xs text-white/50 hover:text-white flex items-center gap-1 transition-colors">
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+				Back to Dashboard
+			</a>
+		</div>
 	</div>
 
 	{#if profile && !profile.is_premium}
-		<!-- Locked Screen Upgrade Prompt -->
-		<div class="max-w-xl mx-auto px-6 py-20 text-center fade-in">
-			<div class="w-20 h-20 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center mx-auto mb-8 shadow-[0_0_30px_rgba(168,85,247,0.15)]">
-				<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-			</div>
-			
-			<h2 class="text-3xl font-serif text-white mb-4">Unlock AI Photo Studio</h2>
-			<p class="text-white/50 text-sm leading-relaxed mb-10">
-				Get full Cosmic access to upload your portrait and use our Replicate InstantID pipeline to generate 4 high-resolution stylized Duo trading cards of you and your favorite bias together.
-			</p>
-
-			<div class="space-y-4">
-				<button onclick={initiateCheckout} class="cursor-pointer w-full py-4 rounded-xl text-white font-bold text-sm hover:scale-[1.01] transition-transform shadow-[0_0_20px_rgba(168,85,247,0.4)]" style="background: linear-gradient(135deg, #7c3aed, #ec4899);">
-					Upgrade to Cosmic — $3
+		<!-- Informative Banner for Free Users -->
+		<div class="w-full max-w-6xl mx-auto px-6 mt-4">
+			<div class="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/20 text-center flex flex-col sm:flex-row items-center justify-between gap-4">
+				<div class="text-left space-y-1">
+					<h3 class="text-sm font-bold text-white flex items-center gap-1.5 justify-center sm:justify-start">
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+						Free Plan — Preview Mode Active
+					</h3>
+					<p class="text-xs text-white/50">You can design and generate preview cards. To unlock clear faces and HD downloads, upgrade to Cosmic Pass.</p>
+				</div>
+				<button onclick={initiateCheckout} class="cursor-pointer px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-500 text-white font-bold text-xs hover:scale-105 transition-transform shrink-0">
+					Unlock AI Face Swap ($3.99)
 				</button>
-				<a href="/dashboard" class="block text-white/40 hover:text-white text-xs py-2 transition-colors">
-					Return to Dashboard
-				</a>
 			</div>
 		</div>
-	{:else}
-		<!-- Main Studio Interface -->
+	{/if}
+
+	<!-- Main Studio Interface -->
 		<div class="w-full max-w-6xl mx-auto px-6 py-8 md:py-12 space-y-10 fade-in">
 			
 			<!-- Top Section: Controls & Output Canvas -->
@@ -253,63 +309,117 @@
 				<div class="lg:col-span-5 space-y-6">
 					<!-- Select Connection Mode & K-Pop Idol -->
 					<div class="space-y-3">
-						<span class="block text-xs font-bold uppercase tracking-wider text-white/50">1. Select K-Pop Idol</span>
-						
-						<!-- Selection Mode Tabs -->
-						<div class="grid grid-cols-2 gap-2 p-1 bg-white/5 rounded-xl border border-white/10 h-12 items-center">
-							<button
-								onclick={() => selectionMode = 'test'}
-								class="h-9 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all {selectionMode === 'test' ? 'bg-purple-600 text-white shadow-md' : 'text-white/40 hover:text-white/70'}"
-							>
-								From Test
-							</button>
-							<button
-								onclick={() => selectionMode = 'direct'}
-								class="h-9 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all {selectionMode === 'direct' ? 'bg-purple-600 text-white shadow-md' : 'text-white/40 hover:text-white/70'}"
-							>
-								Direct Choose
-							</button>
-						</div>
-
-						<!-- Option Selector -->
-						{#if selectionMode === 'test'}
-							{#if tests.length === 0}
-								<div class="p-4 rounded-xl bg-white/[0.01] border border-white/5 text-center space-y-2">
-									<p class="text-xs text-white/40 font-medium">No compatibility tests found.</p>
-									<a href="/test" class="cursor-pointer inline-block px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white text-[10px] font-bold rounded-lg border border-white/10 transition-colors">
-										Take Test Now
-									</a>
+						{#if profile?.plan_tier === 'galaxy'}
+							<div class="flex items-center justify-between p-4 rounded-2xl bg-amber-500/5 border border-amber-500/10 mb-2">
+								<div class="text-left space-y-0.5">
+									<h4 class="text-xs font-bold text-amber-400">VIP Custom Partner Mode</h4>
+									<p class="text-[9px] text-white/40">Upload any photo instead of K-Pop idols!</p>
 								</div>
-							{:else}
-								<select
-									id="test-select"
-									bind:value={selectedTestId}
-									class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-white focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
-								>
-									{#each tests as test}
-										{#if test.idols}
-											<option value={test.id} class="bg-[#0c0c12] text-white">
-												{test.idols.name.split('(')[0].trim()} ({test.score}% Match)
-											</option>
+								<label class="relative inline-flex items-center cursor-pointer">
+									<input type="checkbox" bind:checked={useCustomTarget} class="sr-only peer" />
+									<div class="w-9 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+								</label>
+							</div>
+						{/if}
+
+						{#if useCustomTarget}
+							<span class="block text-xs font-bold uppercase tracking-wider text-white/50">1. Partner Photo (Custom)</span>
+							<div class="bg-white/[0.02] border border-white/10 rounded-xl p-5 flex items-center justify-between gap-4">
+								<div class="flex items-center gap-3">
+									<div class="w-12 h-12 rounded-full overflow-hidden border border-white/10 flex items-center justify-center bg-black/50 shrink-0">
+										{#if customTargetUrl}
+											<img src={customTargetUrl} alt="Partner" class="w-full h-full object-cover" />
+										{:else}
+											<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
 										{/if}
-									{/each}
-								</select>
+									</div>
+									<div>
+										{#if customTargetUrl}
+											<h4 class="font-bold text-xs text-green-400">Target Photo Uploaded</h4>
+											<p class="text-[10px] text-white/40 mt-0.5">Ready for custom face-swap</p>
+										{:else}
+											<h4 class="font-bold text-xs text-white/70">No Target Uploaded</h4>
+											<p class="text-[10px] text-white/40 mt-0.5">Upload partner face photo</p>
+										{/if}
+									</div>
+								</div>
+								
+								<div>
+									<input bind:this={customTargetFileInput} type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange={onCustomTargetChosen} />
+									{#if customTargetUrl}
+										<div class="flex items-center gap-2">
+											<button onclick={() => customTargetFileInput?.click()} disabled={customTargetUploading} class="cursor-pointer text-[10px] font-bold text-white/60 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">Replace</button>
+											<button onclick={removeCustomTarget} disabled={customTargetUploading} class="cursor-pointer text-[10px] font-bold text-red-400 hover:text-red-300 transition-colors">Delete</button>
+										</div>
+									{:else}
+										<button onclick={() => customTargetFileInput?.click()} disabled={customTargetUploading} class="cursor-pointer px-4 py-2 rounded-xl bg-white text-black font-bold text-[10px] hover:bg-white/90 transition-transform active:scale-95">
+											{customTargetUploading ? 'Uploading...' : 'Upload'}
+										</button>
+									{/if}
+								</div>
+							</div>
+							{#if customTargetError}
+								<p class="text-red-400 text-[10px] mt-1">{customTargetError}</p>
 							{/if}
 						{:else}
-							{#if idols.length === 0}
-								<p class="text-xs text-white/30 text-center p-4">Loading K-Pop idols...</p>
-							{:else}
-								<select
-									id="idol-select"
-									bind:value={selectedIdolId}
-									class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-white focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+							<span class="block text-xs font-bold uppercase tracking-wider text-white/50">1. Select K-Pop Idol</span>
+							
+							<!-- Selection Mode Tabs -->
+							<div class="grid grid-cols-2 gap-2 p-1 bg-white/5 rounded-xl border border-white/10 h-12 items-center">
+								<button
+									onclick={() => selectionMode = 'test'}
+									class="h-9 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all {selectionMode === 'test' ? 'bg-purple-600 text-white shadow-md' : 'text-white/40 hover:text-white/70'}"
 								>
-									{#each idols as idol}
-										<option value={idol.id} class="bg-[#0c0c12] text-white">
-											{idol.name.split('(')[0].trim()} ({idol.group_name})
-										</option>
-									{/each}
-								</select>
+									From Test
+								</button>
+								<button
+									onclick={() => selectionMode = 'direct'}
+									class="h-9 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all {selectionMode === 'direct' ? 'bg-purple-600 text-white shadow-md' : 'text-white/40 hover:text-white/70'}"
+								>
+									Direct Choose
+								</button>
+							</div>
+
+							<!-- Option Selector -->
+							{#if selectionMode === 'test'}
+								{#if tests.length === 0}
+									<div class="p-4 rounded-xl bg-white/[0.01] border border-white/5 text-center space-y-2">
+										<p class="text-xs text-white/40 font-medium">No compatibility tests found.</p>
+										<a href="/test" class="cursor-pointer inline-block px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white text-[10px] font-bold rounded-lg border border-white/10 transition-colors">
+											Take Test Now
+										</a>
+									</div>
+								{:else}
+									<select
+										id="test-select"
+										bind:value={selectedTestId}
+										class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-white focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+									>
+										{#each tests as test}
+											{#if test.idols}
+												<option value={test.id} class="bg-[#0c0c12] text-white">
+													{test.idols.name.split('(')[0].trim()} ({test.score}% Match)
+												</option>
+											{/if}
+										{/each}
+									</select>
+								{/if}
+							{:else}
+								{#if idols.length === 0}
+									<p class="text-xs text-white/30 text-center p-4">Loading K-Pop idols...</p>
+								{:else}
+									<select
+										id="idol-select"
+										bind:value={selectedIdolId}
+										class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-white focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+									>
+										{#each idols as idol}
+											<option value={idol.id} class="bg-[#0c0c12] text-white">
+												{idol.name.split('(')[0].trim()} ({idol.group_name})
+											</option>
+										{/each}
+									</select>
+								{/if}
 							{/if}
 						{/if}
 					</div>
@@ -357,11 +467,24 @@
 						{/if}
 					</div>
 
+					<!-- VIP Custom Prompt Override (Galaxy VIP Only) -->
+					{#if profile?.plan_tier === 'galaxy'}
+						<div class="space-y-1.5 pt-2">
+							<span class="block text-[10px] font-bold uppercase tracking-wider text-amber-400">VIP Custom Prompt Style (Optional)</span>
+							<textarea 
+								bind:value={customPrompt} 
+								placeholder="e.g., Disney Pixar illustration of partner and user in a warm coffee shop with autumn leaves falling outside..."
+								class="w-full h-20 p-3 bg-white/5 border border-white/10 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500/50"
+							></textarea>
+							<p class="text-[9px] text-white/30 leading-relaxed">Overrides the default art styles. Describe the clothes, backdrop, and artistic style you want!</p>
+						</div>
+					{/if}
+
 					<!-- Generation Trigger Button -->
 					<div class="pt-4 space-y-4">
 						<button
 							onclick={generateCard}
-							disabled={generating || uploading || !photoUrl || !targetIdol}
+							disabled={generating || uploading || customTargetUploading || !photoUrl || (!useCustomTarget && !targetIdol) || (useCustomTarget && !customTargetUrl)}
 							class="cursor-pointer w-full py-4 rounded-2xl text-white font-bold text-sm transition-transform hover:scale-[1.01] shadow-[0_0_20px_rgba(168,85,247,0.3)] disabled:opacity-40 disabled:hover:scale-100 flex items-center justify-center gap-2"
 							style="background: linear-gradient(135deg, #7c3aed, #ec4899);"
 						>
@@ -406,15 +529,25 @@
 								<!-- Hover Overlay Actions -->
 								<div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-6 space-y-3 z-20">
 									<div class="flex flex-col gap-2">
-										<a 
-											href={currentGeneratedUrl} 
-											download="KChemistry-Studio.jpg" 
-											target="_blank" 
-											class="cursor-pointer w-full py-2.5 bg-white text-black font-bold text-xs rounded-xl hover:scale-[1.02] transition-transform flex items-center justify-center gap-1.5 shadow-lg"
-										>
-											<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-											Download Card
-										</a>
+										{#if isMockupResult}
+											<button 
+												onclick={initiateCheckout} 
+												class="cursor-pointer w-full py-2.5 bg-gradient-to-r from-purple-600 to-pink-500 text-white font-bold text-xs rounded-xl hover:scale-[1.02] transition-transform flex items-center justify-center gap-1.5 shadow-lg"
+											>
+												<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+												Unlock Clear Face
+											</button>
+										{:else}
+											<a 
+												href={currentGeneratedUrl} 
+												download="KChemistry-Studio.jpg" 
+												target="_blank" 
+												class="cursor-pointer w-full py-2.5 bg-white text-black font-bold text-xs rounded-xl hover:scale-[1.02] transition-transform flex items-center justify-center gap-1.5 shadow-lg"
+											>
+												<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+												Download Card
+											</a>
+										{/if}
 										<a 
 											href="/gallery" 
 											class="cursor-pointer w-full py-2.5 bg-white/10 border border-white/20 hover:bg-white/20 text-white font-bold text-xs rounded-xl hover:scale-[1.02] transition-transform flex items-center justify-center gap-1.5 shadow-lg backdrop-blur-md"
@@ -425,6 +558,18 @@
 									</div>
 								</div>
 							</div>
+
+							{#if isMockupResult}
+								<!-- Mockup Upgrade Prompt -->
+								<div class="w-full max-w-[340px] mt-4 p-5 rounded-2xl bg-purple-600/10 border border-purple-500/20 text-center space-y-3 z-10">
+									<p class="text-xs text-purple-200 font-semibold leading-relaxed">
+										Siz va sevimli idolingiz uchun maxsus rasm tayyorlandi! Yuzni ochish va HD yuklab olish uchun Cosmic Pass-ni faollashtiring.
+									</p>
+									<button onclick={initiateCheckout} class="cursor-pointer w-full py-2.5 bg-gradient-to-r from-[#7c3aed] to-[#ec4899] text-white font-bold text-xs rounded-xl hover:scale-[1.02] transition-transform shadow-md">
+										Upgrade to Cosmic — $3.99
+									</button>
+								</div>
+							{/if}
 						{:else}
 							<!-- Placeholder Screen (Without emojis) -->
 							<div class="text-center space-y-3 z-10 max-w-sm px-6">
@@ -448,39 +593,7 @@
 			</div>
 
 			<!-- Bottom Section: Select Art Style (Visual Grid, 10 items) -->
-			<div class="space-y-4 border-t border-white/5 pt-10">
-				<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-					<h3 class="text-xs font-bold uppercase tracking-wider text-white/50">3. Select Art Style</h3>
-					<span class="text-[10px] text-white/30">Choose one of the 10 custom styles</span>
-				</div>
-				
-				<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-					{#each styles as style}
-						<button
-							onclick={() => selectedStyle = style.id}
-							class="cursor-pointer group relative rounded-2xl overflow-hidden aspect-[3/4] border transition-all text-left flex flex-col justify-end p-4 {selectedStyle === style.id ? 'border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.25)] ring-1 ring-purple-500' : 'border-white/5 hover:border-white/20'}"
-						>
-							<!-- Background Image Example -->
-							<img src={style.img} alt={style.label} class="absolute inset-0 w-full h-full object-cover opacity-25 group-hover:opacity-45 transition-opacity duration-300" />
-							<div class="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent"></div>
-
-							<!-- Selection indicator -->
-							{#if selectedStyle === style.id}
-								<div class="absolute top-3 right-3 w-6 h-6 rounded-full bg-purple-600 flex items-center justify-center text-white shadow-md">
-									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-								</div>
-							{/if}
-							
-							<!-- Text details -->
-							<div class="relative z-10 space-y-1">
-								<h4 class="font-bold text-xs text-white group-hover:text-purple-300 transition-colors">{style.label}</h4>
-								<p class="text-[9px] text-white/50 leading-normal line-clamp-2">{style.desc}</p>
-							</div>
-						</button>
-					{/each}
-				</div>
-			</div>
+			<ArtStylePicker bind:selectedStyle />
 		</div>
-	{/if}
 </div>
 

@@ -6,5 +6,18 @@ export default defineConfig({
 	plugins: [
 		sveltekit(),
 		tailwindcss()
-	]
+	],
+	build: {
+		target: 'es2022',
+		rollupOptions: {
+			output: {
+				manualChunks: (id) => {
+					if (id.includes('@supabase')) return 'vendor-supabase';
+					if (id.includes('qrcode')) return 'vendor-qrcode';
+					if (id.includes('html-to-image')) return 'vendor-html-to-image';
+					if (id.includes('groq-sdk')) return 'vendor-groq';
+				}
+			}
+		}
+	}
 });

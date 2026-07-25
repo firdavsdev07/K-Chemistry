@@ -30,7 +30,7 @@
 	>
 		<div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
 		<div
-			class="relative w-full {maxWidth} glass rounded-2xl p-6 z-10 max-h-[90vh] overflow-y-auto scrollbar-hide"
+			class="relative w-full {maxWidth} glass rounded-2xl p-0 z-10 max-h-[95vh] sm:max-h-[90vh] overflow-y-auto scrollbar-hide"
 			transition:fly={{ y: 20, duration: 300 }}
 			role="dialog"
 			aria-modal="true"

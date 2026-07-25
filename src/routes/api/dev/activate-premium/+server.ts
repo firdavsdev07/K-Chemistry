@@ -3,22 +3,33 @@ import type { RequestHandler } from './$types';
 import { getSupabaseAdmin } from '$lib/server/supabase';
 import { LEMON_SQUEEZY_API_KEY } from '$env/static/private';
 
-export const POST: RequestHandler = async ({ locals }) => {
+export const POST: RequestHandler = async ({ request, locals }) => {
 	// Faqat test rejimda ishlaydi
 	if (LEMON_SQUEEZY_API_KEY) throw error(404, 'Not found');
 
 	const session = locals.session;
 	if (!session) throw error(401, 'Unauthorized');
 
+	const tierId = new URL(request.url).searchParams.get('tierId') || 'cosmic';
+
 	const admin = getSupabaseAdmin();
 	const premiumUntil = new Date();
-	premiumUntil.setMonth(premiumUntil.getMonth() + 1);
+	premiumUntil.setFullYear(premiumUntil.getFullYear() + 50);
+
+	const tierCredits: Record<string, number> = {
+		cosmic: 250,
+		supernova: 750,
+		galaxy: 2000
+	};
+	const credits = tierCredits[tierId] || 250;
 
 	const { error: dbError } = await admin
 		.from('profiles')
 		.update({
 			is_premium: true,
-			premium_until: premiumUntil.toISOString()
+			premium_until: premiumUntil.toISOString(),
+			plan_tier: tierId,
+			ai_credits: credits
 		})
 		.eq('id', session.user.id);
 

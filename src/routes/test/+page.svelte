@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Idol } from '$lib/stores/test';
+	import type { Idol } from '$lib/types/idol';
 	import TestForm from '$lib/components/TestForm.svelte';
 	import StarField from '$lib/components/StarField.svelte';
 

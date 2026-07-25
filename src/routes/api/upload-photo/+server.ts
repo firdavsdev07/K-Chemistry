@@ -7,13 +7,12 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const BUCKET = 'user-photos';
 
-function photoPath(userId: string) {
-	return `${userId}/photo.jpg`;
-}
-
 export const POST: RequestHandler = async ({ request, locals }) => {
 	const user = locals.user;
 	if (!user) throw error(401, 'Unauthorized');
+
+	const uploadType = new URL(request.url).searchParams.get('type') || 'photo';
+	const path = uploadType === 'custom_target' ? `${user.id}/custom_target.jpg` : `${user.id}/photo.jpg`;
 
 	const form = await request.formData().catch(() => null);
 	const file = form?.get('photo');
@@ -29,18 +28,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		.toBuffer();
 
 	const admin = getSupabaseAdmin();
-	const path = photoPath(user.id);
 
 	const { error: uploadError } = await admin.storage
 		.from(BUCKET)
 		.upload(path, resized, { contentType: 'image/jpeg', upsert: true });
 	if (uploadError) throw error(500, 'Failed to upload photo');
 
-	const { error: dbError } = await admin
-		.from('profiles')
-		.update({ photo_url: path })
-		.eq('id', user.id);
-	if (dbError) throw error(500, 'Failed to save photo reference');
+	if (uploadType === 'photo') {
+		const { error: dbError } = await admin
+			.from('profiles')
+			.update({ photo_url: path })
+			.eq('id', user.id);
+		if (dbError) throw error(500, 'Failed to save photo reference');
+	}
 
 	const { data: signed } = await admin.storage
 		.from(BUCKET)
@@ -49,20 +49,23 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	return json({ photoUrl: signed?.signedUrl ?? null });
 };
 
-export const DELETE: RequestHandler = async ({ locals }) => {
+export const DELETE: RequestHandler = async ({ request, locals }) => {
 	const user = locals.user;
 	if (!user) throw error(401, 'Unauthorized');
 
-	const admin = getSupabaseAdmin();
-	const path = photoPath(user.id);
+	const uploadType = new URL(request.url).searchParams.get('type') || 'photo';
+	const path = uploadType === 'custom_target' ? `${user.id}/custom_target.jpg` : `${user.id}/photo.jpg`;
 
+	const admin = getSupabaseAdmin();
 	await admin.storage.from(BUCKET).remove([path]);
 
-	const { error: dbError } = await admin
-		.from('profiles')
-		.update({ photo_url: null })
-		.eq('id', user.id);
-	if (dbError) throw error(500, 'Failed to clear photo reference');
+	if (uploadType === 'photo') {
+		const { error: dbError } = await admin
+			.from('profiles')
+			.update({ photo_url: null })
+			.eq('id', user.id);
+		if (dbError) throw error(500, 'Failed to clear photo reference');
+	}
 
 	return json({ ok: true });
 };

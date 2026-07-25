@@ -21,21 +21,25 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 	const db = getSupabaseAdmin();
 
-	const { data: profile } = await db
-		.from('profiles')
-		.select('is_premium, premium_until')
-		.eq('id', userId)
-		.single();
+	// Run profile + test queries in parallel — they are independent
+	const [profileRes, testRes] = await Promise.all([
+		db
+			.from('profiles')
+			.select('is_premium, premium_until')
+			.eq('id', userId)
+			.single(),
+		db
+			.from('tests')
+			.select('user_name, score, idol_id, result_data, user_id')
+			.eq('id', testId)
+			.single()
+	]);
 
+	const { data: profile } = profileRes;
 	if (!checkIsPremium(profile)) throw error(403, 'Premium required to download cards');
 
 	// Faqat o'zining yoki anonim (user_id=null) testlarini yuklab olish mumkin
-	const { data: test, error: testError } = await db
-		.from('tests')
-		.select('user_name, score, idol_id, result_data, user_id')
-		.eq('id', testId)
-		.single();
-
+	const { data: test, error: testError } = testRes;
 	if (testError || !test) throw error(404, 'Test not found');
 
 	if (test.user_id !== null && test.user_id !== userId) {

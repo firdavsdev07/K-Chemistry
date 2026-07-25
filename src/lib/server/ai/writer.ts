@@ -34,18 +34,18 @@ Return ONLY valid JSON with this exact structure:
 {
   "score": <number 45-98 based on realistic MBTI/Zodiac and matching traits compatibility>,
   "freeInsights": [
-    "<insight 1 - 1-2 sentences about your connection energy, referencing their hobbies/favorites>",
-    "<insight 2 - 1-2 sentences about shared vibes or how you navigate things you dislike>",
-    "<insight 3 - 1-2 sentences about why this pairing makes sense astrologically>"
+    "<insight 1 - 2-3 sentences about your connection energy, referencing their hobbies/favorites>",
+    "<insight 2 - 2-3 sentences about shared vibes or how you navigate things you dislike>",
+    "<insight 3 - 2-3 sentences about why this pairing makes sense astrologically>"
   ],
   "premiumData": {
-    "howIdolSeesYou": "<Exactly 2 sentences reacting to their hobbies/dislikes from the idol's perspective. Must be between 20 to 24 words.>",
-    "dangerousSide": "<Exactly 1-2 sentences about the intense aspect of this pairing. Must be between 18 to 22 words.>",
-    "bestMatchInGroup": "<name of member and brief reason why they align. Keep it under 20 words.>",
-    "idolMessage": "<A personal message from the idol using their name. Must be exactly 2 sentences and between 24 to 28 words.>",
-    "twinFlameKarma": "<Exactly 1-2 sentences about astrological past-life resonance. Must be between 18 to 22 words.>",
-    "loveLanguage": "<Exactly 1-2 sentences about affection synergy. Must be between 18 to 22 words.>",
-    "destinyProphecy": "<Exactly 1-2 sentences predicting their path crossing scenario. Must be between 18 to 22 words.>"
+    "howIdolSeesYou": "<A detailed paragraph of 3-4 sentences reacting to their hobbies/dislikes from the idol's perspective. Give meaningful, fun insights. Keep it under 65 words.>",
+    "dangerousSide": "<A detailed paragraph of 3-4 sentences about the intense or hidden conflicts of this pairing. Keep it under 65 words.>",
+    "bestMatchInGroup": "<name of member and a detailed explanation of why they align. Keep it under 45 words.>",
+    "idolMessage": "<A personal message from the idol using their name. Must be a warm, engaging paragraph of 3-4 sentences. Keep it under 75 words.>",
+    "twinFlameKarma": "<A detailed paragraph of 2-3 sentences about astrological past-life resonance. Keep it under 55 words.>",
+    "loveLanguage": "<A detailed paragraph of 2-3 sentences about affection synergy. Keep it under 55 words.>",
+    "destinyProphecy": "<A detailed paragraph of 2-3 sentences predicting their path crossing scenario. Keep it under 55 words.>"
   }
 }`;
 

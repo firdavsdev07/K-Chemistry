@@ -61,6 +61,8 @@ export type Database = {
 					is_premium: boolean;
 					premium_until: string | null;
 					photo_url: string | null;
+					ai_credits: number;
+					plan_tier: string;
 					created_at: string;
 					updated_at: string;
 				};
@@ -73,6 +75,8 @@ export type Database = {
 					is_premium?: boolean;
 					premium_until?: string | null;
 					photo_url?: string | null;
+					ai_credits?: number;
+					plan_tier?: string;
 					created_at?: string;
 					updated_at?: string;
 				};
@@ -85,6 +89,8 @@ export type Database = {
 					is_premium?: boolean;
 					premium_until?: string | null;
 					photo_url?: string | null;
+					ai_credits?: number;
+					plan_tier?: string;
 					created_at?: string;
 					updated_at?: string;
 				};
@@ -170,6 +176,24 @@ export type Database = {
 					amount?: number | null;
 					currency?: string;
 					created_at?: string;
+				};
+				Relationships: [];
+			};
+			app_config: {
+				Row: {
+					key: string;
+					value: any;
+					updated_at: string;
+				};
+				Insert: {
+					key: string;
+					value: any;
+					updated_at?: string;
+				};
+				Update: {
+					key?: string;
+					value?: any;
+					updated_at?: string;
 				};
 				Relationships: [];
 			};

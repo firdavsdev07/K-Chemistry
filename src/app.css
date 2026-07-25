@@ -188,19 +188,6 @@
   50%       { transform: translate(-50%, -50%) scale(1.15) rotate(20deg); }
 }
 
-/* Noise texture overlay */
-.noise::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url('/images/noise.svg');
-  background-repeat: repeat;
-  background-size: 200px 200px;
-  opacity: 0.35;
-  pointer-events: none;
-  border-radius: inherit;
-}
-
 /* Stars */
 .star {
   position: absolute;
@@ -241,144 +228,6 @@
   0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(0.9); }
   50%       { opacity: 1;   transform: translateX(-50%) scale(1.15); }
 }
-
-/* ── Reveal section cards ── */
-.reveal-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  padding: 22px 22px 26px;
-  display: flex;
-  flex-direction: column;
-  min-height: 195px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transition:
-    transform 0.35s cubic-bezier(0.34, 1.2, 0.64, 1),
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
-}
-
-.reveal-card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(var(--card-rgb), 0.3);
-  box-shadow:
-    0 28px 64px rgba(var(--card-rgb), 0.13),
-    0 6px 24px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(var(--card-rgb), 0.08);
-}
-
-.reveal-card.unlocked {
-  border-color: rgba(var(--card-rgb), 0.22);
-  box-shadow: 0 0 48px rgba(var(--card-rgb), 0.08), inset 0 1px 0 rgba(var(--card-rgb), 0.06);
-}
-
-.card-bg-icon {
-  position: absolute;
-  top: -12px;
-  right: -12px;
-  width: 138px;
-  height: 138px;
-  opacity: 0.12;
-  transform: perspective(190px) rotateX(28deg) rotateY(-14deg);
-  transition: transform 0.45s ease, opacity 0.4s ease;
-  pointer-events: none;
-}
-
-.reveal-card:hover .card-bg-icon {
-  transform: perspective(190px) rotateX(17deg) rotateY(-7deg) scale(1.1);
-  opacity: 0.24;
-}
-
-.reveal-card.unlocked .card-bg-icon {
-  opacity: 0.2;
-}
-
-.reveal-card.unlocked:hover .card-bg-icon {
-  opacity: 0.36;
-}
-
-.card-num {
-  position: relative;
-  z-index: 2;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.25em;
-  color: rgba(var(--card-rgb), 0.42);
-  text-transform: uppercase;
-  font-family: 'Inter', sans-serif;
-  margin-bottom: 0;
-}
-
-.card-content {
-  position: relative;
-  z-index: 2;
-  margin-top: auto;
-  padding-top: 28px;
-}
-
-.card-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.08rem;
-  font-weight: 700;
-  color: white;
-  line-height: 1.25;
-  margin-bottom: 7px;
-}
-
-.reveal-card.unlocked .card-title {
-  color: rgba(var(--card-rgb), 1);
-  text-shadow: 0 0 22px rgba(var(--card-rgb), 0.45);
-}
-
-.card-desc {
-  font-size: 0.775rem;
-  color: rgba(255, 255, 255, 0.34);
-  line-height: 1.6;
-}
-
-.card-lock {
-  position: absolute;
-  bottom: 18px;
-  right: 18px;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 3;
-}
-
-.card-top-line {
-  position: absolute;
-  top: 0;
-  left: 14%;
-  right: 14%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(var(--card-rgb), 0.7), transparent);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.reveal-card.unlocked .card-top-line { opacity: 1; }
-.reveal-card:hover .card-top-line    { opacity: 1; }
-
-.card-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 85% 0%, rgba(var(--card-rgb), 0.1) 0%, transparent 58%);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  pointer-events: none;
-}
-
-.reveal-card.unlocked .card-glow { opacity: 0.6; }
-.reveal-card:hover .card-glow    { opacity: 1; }
 
 /* ── Hero CTA button ── */
 .orb-btn {
@@ -472,51 +321,6 @@
   100% { opacity: 1; transform: translateY(0) skewY(0deg); filter: blur(0px); }
 }
 
-/* ── Aura orb (landing idol grid) ── */
-.aura-glow {
-  opacity: 0.45;
-  transition: opacity 0.5s ease;
-}
-.group:hover .aura-glow {
-  opacity: 0.9;
-}
-
-@keyframes aura-ring-spin {
-  from { transform: rotateX(65deg) rotateZ(0deg); }
-  to   { transform: rotateX(65deg) rotateZ(360deg); }
-}
-
-@keyframes aura-sweep {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-@keyframes spark-float {
-  0%, 100% { transform: translateY(0)    scale(1);   opacity: 0.55; }
-  50%       { transform: translateY(-7px) scale(1.4); opacity: 1; }
-}
-
-@keyframes heartbeat {
-  0%, 100% { transform: scale(1); }
-  15%      { transform: scale(1.14); }
-  30%      { transform: scale(1); }
-  45%      { transform: scale(1.08); }
-  60%      { transform: scale(1); }
-}
-
-/* ── MBTI selector buttons ── */
-.mbti-btn {
-  background: rgba(255,255,255,0.03);
-  border-color: rgba(255,255,255,0.07);
-  color: rgba(255,255,255,0.35);
-}
-.mbti-btn.active {
-  background: var(--mbti-bg);
-  border-color: var(--mbti-color);
-  color: var(--mbti-color);
-  box-shadow: 0 0 10px var(--mbti-glow);
-}
-
 /* ── orb-btn idol-color variant — uses --btn-rgb CSS var ── */
 .orb-btn-idol {
   border-color: rgba(var(--btn-rgb), 0.42);
@@ -533,45 +337,6 @@
     0 0 64px rgba(var(--btn-rgb), 0.65),
     0 0 130px rgba(var(--btn-rgb), 0.25),
     inset 0 1px 0 rgba(255, 255, 255, 0.13);
-}
-
-/* ── Idol cards (test page grid) ── */
-.idol-card {
-  transition:
-    transform 0.35s cubic-bezier(0.34, 1.2, 0.64, 1),
-    border-color 0.3s ease,
-    box-shadow 0.35s ease;
-}
-
-.idol-card:not(.selected):hover {
-  transform: translateY(-5px);
-}
-
-.idol-card .idol-top-line {
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.idol-card:hover .idol-top-line   { opacity: 1; }
-.idol-card.selected .idol-top-line { opacity: 1; }
-
-.idol-card .idol-bg-glow {
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.idol-card:hover .idol-bg-glow   { opacity: 1; }
-.idol-card.selected .idol-bg-glow { opacity: 0.7; }
-
-.idol-card .idol-bg-icon {
-  transform: perspective(190px) rotateX(30deg) rotateY(-16deg);
-  transition: transform 0.45s ease, opacity 0.4s ease;
-}
-.idol-card:hover .idol-bg-icon {
-  transform: perspective(190px) rotateX(18deg) rotateY(-8deg) scale(1.08);
-  opacity: 0.38 !important;
-}
-.idol-card.selected .idol-bg-icon {
-  transform: perspective(190px) rotateX(20deg) rotateY(-10deg) scale(1.04);
-  opacity: 0.32 !important;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -611,44 +376,6 @@
     -2px  2px 0 #080808,
      2px  2px 0 #080808,
      0    3px 0 #080808;
-}
-
-.contour-frame {
-  position: relative;
-  border-radius: 24px;
-  border: 3px solid rgba(8, 8, 8, 0.9);
-  box-shadow:
-    0 0 0 2px rgba(var(--idol-color-rgb), 0.55),
-    0 20px 60px -20px rgba(0, 0, 0, 0.8);
-}
-
-.vertical-strip {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%) rotate(90deg);
-  transform-origin: center;
-  font-size: var(--strip-size, 13px);
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.vertical-strip.side-left { left: 14px; }
-.vertical-strip.side-right { right: 14px; }
-
-.logo-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.4em 1em;
-  border: 2px solid currentColor;
-  border-radius: 999px;
-  font-family: "Fredoka", "Inter", sans-serif;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -9,6 +9,7 @@ const config = {
 	},
 	kit: {
 		adapter: adapter(),
+		inlineStyleThreshold: 8192,
 		alias: {
 			$lib: './src/lib'
 		}

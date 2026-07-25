@@ -9,16 +9,28 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		throw error(503, 'Database not configured');
 	}
 
-	const { data: test, error: testError } = await locals.supabase
-		.from('tests')
-		.select('id, score, user_name, idol_id, result_data')
-		.eq('id', id)
-		.single();
+	// Run test + profile queries in parallel — they are independent
+	const [testRes, profileRes] = await Promise.all([
+		locals.supabase
+			.from('tests')
+			.select('id, score, user_name, idol_id, result_data')
+			.eq('id', id)
+			.single(),
+		locals.user
+			? locals.supabase
+					.from('profiles')
+					.select('is_premium, premium_until, photo_url')
+					.eq('id', locals.user.id)
+					.single()
+			: Promise.resolve({ data: null, error: null })
+	]);
 
+	const { data: test, error: testError } = testRes;
 	if (testError || !test) {
 		throw error(404, 'Result not found');
 	}
 
+	// Idol query depends on test.idol_id — must be sequential
 	const { data: idol, error: idolError } = await locals.supabase
 		.from('idols')
 		.select('id, name, group_name, color, color_rgb, youtube_mv_id')
@@ -29,24 +41,15 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		throw error(404, 'Result not found');
 	}
 
-	let isPremium = false;
+	const profile = profileRes.data;
+	const isPremium = checkIsPremium(profile);
+
 	let photoSignedUrl: string | null = null;
-
-	if (locals.user) {
-		const { data: profile } = await locals.supabase
-			.from('profiles')
-			.select('is_premium, premium_until, photo_url')
-			.eq('id', locals.user.id)
-			.single();
-
-		isPremium = checkIsPremium(profile);
-
-		if (isPremium && profile?.photo_url) {
-			const { data: signed } = await locals.supabase.storage
-				.from('user-photos')
-				.createSignedUrl(profile.photo_url, 60 * 60);
-			photoSignedUrl = signed?.signedUrl ?? null;
-		}
+	if (isPremium && profile?.photo_url) {
+		const { data: signed } = await locals.supabase.storage
+			.from('user-photos')
+			.createSignedUrl(profile.photo_url, 60 * 60);
+		photoSignedUrl = signed?.signedUrl ?? null;
 	}
 
 	const resultData = test.result_data as {

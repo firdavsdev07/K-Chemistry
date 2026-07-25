@@ -1,14 +1,25 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 
 	let loading = $state(false);
 	let error = $state('');
+
+	const tierId = $derived(page.url.searchParams.get('tierId') || 'cosmic');
+
+	const TIER_METADATA: Record<string, { name: string; price: string; credits: number }> = {
+		cosmic: { name: 'Cosmic Pass', price: '$3.99', credits: 250 },
+		supernova: { name: 'Pro Fan Pass', price: '$7.99', credits: 750 },
+		galaxy: { name: 'VIP Galaxy Pass', price: '$14.99', credits: 2000 }
+	};
+
+	const meta = $derived(TIER_METADATA[tierId] || TIER_METADATA.cosmic);
 
 	async function activatePremium() {
 		loading = true;
 		error = '';
 		try {
-			const res = await fetch('/api/dev/activate-premium', { method: 'POST' });
+			const res = await fetch(`/api/dev/activate-premium?tierId=${tierId}`, { method: 'POST' });
 			if (res.status === 401) {
 				error = 'Please sign in first to activate premium.';
 				loading = false;
@@ -76,10 +87,10 @@
 			<div class="glass rounded-xl p-4 mb-6" style="background: rgba(255,255,255,0.03);">
 				<div class="flex items-center justify-between">
 					<div>
-						<p class="text-white/70 text-sm font-medium">K-Chemistry Premium</p>
-						<p class="text-white/30 text-xs mt-0.5">1 month subscription</p>
+						<p class="text-white/70 text-sm font-medium">{meta.name}</p>
+						<p class="text-white/30 text-xs mt-0.5">{meta.credits} Starlight Coins</p>
 					</div>
-					<p class="text-white font-semibold">$3.00</p>
+					<p class="text-white font-semibold">{meta.price}</p>
 				</div>
 				<div class="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
 					<p class="text-white/30 text-xs">Total</p>
@@ -103,7 +114,7 @@
 						Activating...
 					</span>
 				{:else}
-					Activate Premium (Test)
+					Activate {meta.name} (Test)
 				{/if}
 			</button>
 

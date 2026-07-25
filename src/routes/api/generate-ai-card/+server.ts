@@ -1,15 +1,11 @@
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import sharp from "sharp";
+import { getIdolRefDataUri, getUserPhotoDataUri, idolSlug, CARD_WIDTH, CARD_HEIGHT, CARD_HALF_WIDTH } from "$lib/server/idol-refs";
+import { hasReplicateKey, fetchWithRetry } from "$lib/server/replicate";
+import { stylizePhoto, type ColorGrade } from "$lib/server/card-stylize";
+import { composeMockupCard, composePremiumCard } from "$lib/server/card-composer";
 import { getSupabaseAdmin } from "$lib/server/supabase";
 import { checkIsPremium } from "$lib/server/premium";
-import { getIdolRefDataUri, getUserPhotoDataUri, idolSlug } from "$lib/server/idol-refs";
-import { hasReplicateKey, fetchWithRetry } from "$lib/server/replicate";
-import {
-  stylizePhoto,
-  applyColorGrade,
-  type ColorGrade,
-} from "$lib/server/card-stylize";
 
 export const config = { maxDuration: 90 };
 
@@ -105,6 +101,18 @@ const POSE_FAN =
 const POSE_IDOL =
   'calm confident close-lipped smile, chin slightly tilted down, cool composed expression, effortlessly confident "main character" energy';
 
+async function getCustomTargetDataUri(userId: string): Promise<string | null> {
+  const db = getSupabaseAdmin();
+  const { data, error: err } = await db.storage
+    .from("user-photos")
+    .download(`${userId}/custom_target.jpg`);
+  if (err || !data) return null;
+  const buf = Buffer.from(await data.arrayBuffer());
+  return `data:image/jpeg;base64,${buf.toString("base64")}`;
+}
+
+// Card layout composition and SVG border elements have been extracted to $lib/server/card-composer.ts
+
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.session) throw error(401, "Sign in required");
   const userId = locals.session.user.id;
@@ -114,27 +122,54 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     idolName?: string;
     idolGroup?: string;
     artStyle?: string;
+    useCustomTarget?: boolean;
+    customPrompt?: string;
+    score?: number | null;
   };
   try {
     body = await request.json();
   } catch {
     throw error(400, "Invalid JSON");
   }
-  const { stageName, idolName, idolGroup, artStyle } = body;
-  if (!stageName) throw error(400, "Missing stageName");
-
+  const { stageName, idolName, idolGroup, artStyle, useCustomTarget, customPrompt, score } = body;
+  
   const db = getSupabaseAdmin();
   const { data: profile } = await db
     .from("profiles")
-    .select("is_premium, premium_until, photo_url")
+    .select("is_premium, premium_until, photo_url, ai_credits, plan_tier")
     .eq("id", userId)
     .single();
-  if (!checkIsPremium(profile)) throw error(403, "Premium required");
-  if (!profile?.photo_url) throw error(400, "Upload your photo first");
 
-  const fullIdolName = idolName ?? `${idolGroup ?? ""} ${stageName}`;
+  if (!profile?.photo_url) throw error(400, "Upload your photo first");
+  const isPremium = checkIsPremium(profile);
+  const isGalaxyVIP = profile.plan_tier === "galaxy";
+  
+  const finalUseCustomTarget = useCustomTarget && isGalaxyVIP;
+  
+  if (!stageName && !finalUseCustomTarget) {
+    throw error(400, "Missing stageName or custom target configuration");
+  }
+
+  // Check if AI generation is globally enabled by admin
+  let aiEnabledGlobal = true;
+  try {
+    const { data: configRow } = await db
+      .from("app_config")
+      .select("value")
+      .eq("key", "ai_generation_enabled")
+      .single();
+    if (configRow) {
+      aiEnabledGlobal = configRow.value === true;
+    }
+  } catch (cfgErr) {
+    console.warn("[generate-ai-card] failed to load global AI config, defaulting to enabled:", cfgErr);
+  }
+
+  const fullIdolName = finalUseCustomTarget ? "Custom Partner" : (idolName ?? `${idolGroup ?? ""} ${stageName}`);
   const cardFileName = `${idolSlug(fullIdolName)}_${artStyle ?? "fantasy"}.jpg`;
   const cardPath = `ai-cards/${userId}/${cardFileName}`;
+
+  const hasCredits = (profile.ai_credits ?? 0) >= 10;
 
   // Check if this card was already generated with the current profile photo to save API costs
   try {
@@ -170,24 +205,60 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     console.warn("[generate-ai-card] caching check failed, proceeding to generate:", cacheErr);
   }
 
-  const [userPhoto, idolRef] = await Promise.all([
-    getUserPhotoDataUri(profile.photo_url),
-    getIdolRefDataUri(fullIdolName),
-  ]);
+  // Load User Photo & Target Photo (pre-defined idol or custom target)
+  const userPhoto = await getUserPhotoDataUri(profile.photo_url);
   if (!userPhoto) throw error(400, "Upload your photo first");
-  if (!hasReplicateKey() || !idolRef) {
+
+  let idolRef: string | null = null;
+  if (finalUseCustomTarget) {
+    idolRef = await getCustomTargetDataUri(userId);
+  } else {
+    idolRef = await getIdolRefDataUri(fullIdolName);
+  }
+  if (!idolRef) throw error(404, "Target reference portrait not found");
+
+  const styleDef = DUO_STYLES[artStyle ?? ""] ?? DUO_STYLES.fantasy;
+  // Use pre-defined card layout dimensions from idol-refs
+  const W = CARD_WIDTH;
+  const H = CARD_HEIGHT;
+  const half = CARD_HALF_WIDTH;
+
+  const finalScore = score !== undefined && score !== null ? Number(score) : null;
+
+  // --- FREE TRIAL / NO CREDITS MOCKUP GENERATION ---
+  if (!hasCredits || !aiEnabledGlobal) {
+    try {
+      console.log(`[generate-ai-card] generating mockup preview for user ${userId} with ${fullIdolName}`);
+      const userPhotoBuffer = Buffer.from(userPhoto.split(",")[1], "base64");
+      const idolPhotoBuffer = Buffer.from(idolRef.split(",")[1], "base64");
+
+      const final = await composeMockupCard(userPhotoBuffer, idolPhotoBuffer, finalScore, styleDef.grade);
+
+      return json({
+        success: true,
+        url: `data:image/jpeg;base64,${final.toString("base64")}`,
+        mode: "mockup",
+      });
+    } catch (mockErr) {
+      console.error("[generate-ai-card] mockup composition failed:", mockErr);
+      throw error(500, "Failed to generate mockup preview");
+    }
+  }
+
+  // --- PREMIUM INSTANTID AI GENERATION (REPLICATE) ---
+  if (!hasReplicateKey()) {
     return json(
       { success: false, error: "Generation unavailable" },
       { status: 502 },
     );
   }
 
-  const styleDef = DUO_STYLES[artStyle ?? ""] ?? DUO_STYLES.fantasy;
-
   try {
+    const promptTemplate = (customPrompt && isGalaxyVIP) ? customPrompt : styleDef.prompt;
+
     const [leftStylized, rightStylized] = await Promise.all([
-      stylizePhoto(userPhoto, `${styleDef.prompt}, ${POSE_FAN}`),
-      stylizePhoto(idolRef, `${styleDef.prompt}, ${POSE_IDOL}`),
+      stylizePhoto(userPhoto, `${promptTemplate}, ${POSE_FAN}`),
+      stylizePhoto(idolRef, `${promptTemplate}, ${POSE_IDOL}`),
     ]);
     if (!leftStylized || !rightStylized) throw new Error("stylize failed");
 
@@ -196,28 +267,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       fetchWithRetry(rightStylized).then((r) => r.arrayBuffer()),
     ]);
 
-    const W = 640;
-    const H = 854;
-    const half = Math.floor(W / 2);
-    const [leftR, rightR] = await Promise.all([
-      sharp(Buffer.from(leftBuf)).resize(half, H, { fit: "cover" }).toBuffer(),
-      sharp(Buffer.from(rightBuf))
-        .resize(W - half, H, { fit: "cover" })
-        .toBuffer(),
-    ]);
+    const final = await composePremiumCard(
+      Buffer.from(leftBuf),
+      Buffer.from(rightBuf),
+      finalScore,
+      styleDef.grade
+    );
 
-    const composite = sharp({
-      create: { width: W, height: H, channels: 3, background: "#000" },
-    }).composite([
-      { input: leftR, left: 0, top: 0 },
-      { input: rightR, left: half, top: 0 },
-    ]);
-    // Rang-tus filtri ikkala yarimga BITTADA (alohida emas) qo'llanadi — shunda
-    // fan va idol bir xil "yorug'lik/kayfiyat"da ko'rinadi, ikki mustaqil foto
-    // yelimlangandek emas.
-    const final = await applyColorGrade(composite, styleDef.grade)
-      .jpeg({ quality: 90 })
-      .toBuffer();
+    // Deduct 10 AI credits
+    await db
+      .from("profiles")
+      .update({ ai_credits: Math.max(0, profile.ai_credits - 10) })
+      .eq("id", userId);
 
     // Save generated card to Supabase storage with deterministic name
     await db.storage

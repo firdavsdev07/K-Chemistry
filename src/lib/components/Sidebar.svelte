@@ -2,14 +2,14 @@
 	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
 	import { userStore } from '$lib/stores/user';
-	import AuthModal from '$lib/components/AuthModal.svelte';
 	import PricingModal from '$lib/components/PricingModal.svelte';
+
+	import { goto } from '$app/navigation';
 
 	const pathname = $derived($page.url.pathname);
 	const user = $derived($userStore.user);
 	const isPremium = $derived($userStore.isPremium);
 
-	let showAuthModal = $state(false);
 	let showPricingModal = $state(false);
 
 	async function initiateCheckout() {
@@ -24,7 +24,7 @@
 
 	onMount(() => {
 		if ($page.url.searchParams.get('login') === 'true') {
-			showAuthModal = true;
+			goto(`/auth`);
 			const newUrl = new URL($page.url);
 			newUrl.searchParams.delete('login');
 			window.history.replaceState({}, '', newUrl.toString());
@@ -56,7 +56,7 @@
 	function handleNavClick(e: MouseEvent, item: NavItem) {
 		if (item.requiresAuth && !user) {
 			e.preventDefault();
-			showAuthModal = true;
+			goto(`/auth?next=${encodeURIComponent(item.href)}`);
 		}
 	}
 
@@ -180,9 +180,9 @@
 				</form>
 			</div>
 		{:else}
-			<button onclick={() => (showAuthModal = true)} class="cursor-pointer w-full py-2 rounded-xl text-xs font-bold text-white transition-all hover:brightness-110 active:scale-95" style="background: linear-gradient(135deg, #7c3aed, #a855f7);">
+			<a href="/auth" class="cursor-pointer w-full py-2 rounded-xl text-xs font-bold text-white transition-all hover:brightness-110 active:scale-95 flex items-center justify-center" style="background: linear-gradient(135deg, #7c3aed, #a855f7);">
 				Sign In
-			</button>
+			</a>
 		{/if}
 	</div>
 </aside>
@@ -204,7 +204,6 @@
 </nav>
 
 <!-- Modals -->
-<AuthModal bind:open={showAuthModal} onclose={() => (showAuthModal = false)} />
 <PricingModal bind:open={showPricingModal} onclose={() => (showPricingModal = false)} oncheckout={initiateCheckout} />
 
 <style>
