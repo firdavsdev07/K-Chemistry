@@ -37,8 +37,16 @@
 		}
 		try {
 			const res = await fetch(`/api/checkout?tierId=${tierId}`, { method: 'POST' });
-			const { url } = await res.json();
-			window.location.href = url;
+			if (!res.ok) {
+				alert('Checkout could not be initialized. Please check backend settings.');
+				return;
+			}
+			const data = await res.json();
+			if (data && data.url) {
+				window.location.href = data.url;
+			} else {
+				alert('Checkout URL is missing from the response.');
+			}
 		} catch {
 			alert('Something went wrong. Please try again.');
 		}

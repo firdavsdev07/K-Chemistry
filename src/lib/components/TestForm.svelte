@@ -8,6 +8,7 @@
 	import IdolSelection from './test-form/IdolSelection.svelte';
 	import ReviewSubmit from './test-form/ReviewSubmit.svelte';
 	import { mbtiList, hobbiesList, dislikesList, colorsList, animalsList } from './test-form/icons';
+	import { getStageName } from '$lib/utils/idol-colors';
 
 	interface Props {
 		idols: Idol[];
@@ -46,7 +47,7 @@
 			const found = idols.find((id) => id.id === idolId);
 			if (found) {
 				selectedIdol = found;
-				searchQuery = found.name;
+				searchQuery = getStageName(found.name, found.group_name);
 			}
 		}
 	});

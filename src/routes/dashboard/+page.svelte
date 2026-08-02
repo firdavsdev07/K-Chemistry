@@ -211,9 +211,9 @@
 							<div class="flex justify-between items-start mb-5">
 								<div>
 									<h4 class="text-base font-bold text-white group-hover:text-purple-300 transition-colors tracking-wide">
-										{test.idols.name.split('(')[0].trim()}
+										{test.idols.name.startsWith(test.idols.group_name) ? test.idols.name.slice(test.idols.group_name.length).trim().split('(')[0].trim() : test.idols.name.split('(')[0].trim()}
 									</h4>
-									<p class="text-[10px] text-white/40 font-semibold uppercase tracking-wider mt-0.5">{test.idols.group_name}</p>
+									<p class="text-[10px] text-white/40 font-semibold uppercase tracking-wider mt-0.5">{test.idols.group_name === '(G)I-DLE' ? 'G-Idle' : test.idols.group_name}</p>
 								</div>
 								
 								<div class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center font-bold text-sm bg-black/30 shadow-sm" style="color: {test.idols.color}; border-color: {test.idols.color}33">

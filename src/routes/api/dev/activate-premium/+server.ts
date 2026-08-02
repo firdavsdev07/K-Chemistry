@@ -5,7 +5,8 @@ import { LEMON_SQUEEZY_API_KEY } from '$env/static/private';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
 	// Faqat test rejimda ishlaydi
-	if (LEMON_SQUEEZY_API_KEY) throw error(404, 'Not found');
+	const isLsConfigured = LEMON_SQUEEZY_API_KEY && !LEMON_SQUEEZY_API_KEY.startsWith('your_');
+	if (isLsConfigured) throw error(404, 'Not found');
 
 	const session = locals.session;
 	if (!session) throw error(401, 'Unauthorized');

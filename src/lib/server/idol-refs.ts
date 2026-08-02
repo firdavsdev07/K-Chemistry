@@ -20,15 +20,35 @@ export function idolSlug(name: string): string {
  * Idol referens portretini data: URI sifatida qaytaradi, topilmasa null.
  * Pre-resized to REF_MAX_DIM to minimize payload size for Replicate API.
  */
-export async function getIdolRefDataUri(idolName: string): Promise<string | null> {
+export async function getIdolRefDataUri(idolName: string, gender?: string): Promise<string | null> {
 	const db = getSupabaseAdmin();
-	const { data: blob } = await db.storage.from(BUCKET).download(`${idolSlug(idolName)}.jpg`);
+	const slug = idolSlug(idolName);
+	
+	// Try downloading webp version first, fall back to jpg
+	let { data: blob } = await db.storage.from(BUCKET).download(`${slug}.webp`);
+	if (!blob) {
+		const { data: jpgBlob } = await db.storage.from(BUCKET).download(`${slug}.jpg`);
+		blob = jpgBlob;
+	}
+	
+	// If specific photo not found, try fallback placeholder (webp then jpg)
+	if (!blob) {
+		const fallbackFile = gender === 'female' ? 'generic-female.webp' : 'generic-male.webp';
+		const { data: fallbackBlob } = await db.storage.from(BUCKET).download(fallbackFile);
+		blob = fallbackBlob;
+	}
+	if (!blob) {
+		const fallbackFileJpg = gender === 'female' ? 'generic-female.jpg' : 'generic-male.jpg';
+		const { data: fallbackBlobJpg } = await db.storage.from(BUCKET).download(fallbackFileJpg);
+		blob = fallbackBlobJpg;
+	}
+	
 	if (!blob) return null;
-	const jpg = await sharp(Buffer.from(await blob.arrayBuffer()))
+	const webp = await sharp(Buffer.from(await blob.arrayBuffer()))
 		.resize(REF_MAX_DIM, REF_MAX_DIM, { fit: 'inside', withoutEnlargement: true })
-		.jpeg({ quality: 80, mozjpeg: true })
+		.webp({ quality: 80 })
 		.toBuffer();
-	return `data:image/jpeg;base64,${jpg.toString('base64')}`;
+	return `data:image/webp;base64,${webp.toString('base64')}`;
 }
 
 /** Foydalanuvchi fotosini (user-photos bucket) data: URI qilib beradi */
@@ -36,11 +56,11 @@ export async function getUserPhotoDataUri(photoPath: string): Promise<string | n
 	const db = getSupabaseAdmin();
 	const { data: blob } = await db.storage.from('user-photos').download(photoPath);
 	if (!blob) return null;
-	const jpg = await sharp(Buffer.from(await blob.arrayBuffer()))
+	const webp = await sharp(Buffer.from(await blob.arrayBuffer()))
 		.resize(REF_MAX_DIM, REF_MAX_DIM, { fit: 'inside', withoutEnlargement: true })
-		.jpeg({ quality: 80, mozjpeg: true })
+		.webp({ quality: 80 })
 		.toBuffer();
-	return `data:image/jpeg;base64,${jpg.toString('base64')}`;
+	return `data:image/webp;base64,${webp.toString('base64')}`;
 }
 
 // ─── Card Layout Dimensions ────────────────────────────────────────────────

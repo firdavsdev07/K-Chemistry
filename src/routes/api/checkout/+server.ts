@@ -15,7 +15,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const tierId = url.searchParams.get('tierId') || 'cosmic';
 
 	// Test mode: LS sozlanmagan bo'lsa fake checkout'ga yo'naltir
-	if (!LEMON_SQUEEZY_API_KEY) {
+	const isLsConfigured = LEMON_SQUEEZY_API_KEY && !LEMON_SQUEEZY_API_KEY.startsWith('your_');
+	if (!isLsConfigured) {
 		return json({ url: `/test-checkout?tierId=${tierId}` });
 	}
 

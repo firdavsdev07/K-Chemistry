@@ -10,6 +10,14 @@
 
 	let { idols, selectedIdol = $bindable(), searchQuery = $bindable(), isDropdownOpen = $bindable() }: Props = $props();
 
+	import { getStageName } from '$lib/utils/idol-colors';
+
+	export function formatGroupName(groupName?: string): string {
+		if (!groupName) return '';
+		if (groupName.toUpperCase() === '(G)I-DLE') return 'G-Idle';
+		return groupName;
+	}
+
 	let searchResults = $derived.by(() => {
 		const q = searchQuery.trim().toLowerCase();
 		if (q.length === 0) return idols.slice(0, 10);
@@ -17,6 +25,7 @@
 			.filter(
 				(idol) =>
 					idol.name.toLowerCase().includes(q) ||
+					getStageName(idol.name, idol.group_name).toLowerCase().includes(q) ||
 					(idol.group_name?.toLowerCase() || '').includes(q)
 			)
 			.slice(0, 8);
@@ -24,7 +33,7 @@
 
 	function selectIdol(idol: Idol) {
 		selectedIdol = idol;
-		searchQuery = idol.name;
+		searchQuery = getStageName(idol.name, idol.group_name);
 		isDropdownOpen = false;
 	}
 </script>
@@ -62,9 +71,9 @@
 						onclick={() => selectIdol(idol)}
 					>
 						<div>
-							<p class="text-white text-sm font-semibold group-hover:text-purple-300 transition-colors">{idol.name}</p>
+							<p class="text-white text-sm font-semibold group-hover:text-purple-300 transition-colors">{getStageName(idol.name, idol.group_name)}</p>
 							{#if idol.group_name}
-								<p class="text-white/40 text-[10px] mt-0.5">{idol.group_name}</p>
+								<p class="text-white/40 text-[10px] mt-0.5">{formatGroupName(idol.group_name)}</p>
 							{/if}
 						</div>
 						<div class="w-3.5 h-3.5 rounded-full opacity-60 group-hover:opacity-100 transition-all border border-white/25 shadow-sm" style="background: {idol.color}; box-shadow: 0 0 10px {idol.color}88"></div>
@@ -101,9 +110,9 @@
 						<span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[8px] font-bold text-white/50 uppercase tracking-widest">{selectedIdol.zodiac || 'Astral'}</span>
 					</div>
 
-					<h3 class="text-2xl font-bold font-serif text-white tracking-wide">{selectedIdol.name}</h3>
+					<h3 class="text-2xl font-bold font-serif text-white tracking-wide">{getStageName(selectedIdol.name, selectedIdol.group_name)}</h3>
 					{#if selectedIdol.group_name}
-						<p class="text-[10px] text-white/40 font-semibold uppercase tracking-wider mt-0.5">{selectedIdol.group_name}</p>
+						<p class="text-[10px] text-white/40 font-semibold uppercase tracking-wider mt-0.5">{formatGroupName(selectedIdol.group_name)}</p>
 					{/if}
 
 					<!-- Keywords/Vibe tags -->

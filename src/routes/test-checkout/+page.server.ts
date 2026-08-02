@@ -4,5 +4,6 @@ import { LEMON_SQUEEZY_API_KEY } from '$env/static/private';
 
 export const load: PageServerLoad = async () => {
 	// Haqiqiy LS sozlangan bo'lsa bu sahifaga kirish mumkin emas
-	if (LEMON_SQUEEZY_API_KEY) throw redirect(302, '/');
+	const isLsConfigured = LEMON_SQUEEZY_API_KEY && !LEMON_SQUEEZY_API_KEY.startsWith('your_');
+	if (isLsConfigured) throw redirect(302, '/');
 };

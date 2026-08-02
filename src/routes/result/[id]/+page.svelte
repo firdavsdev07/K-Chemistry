@@ -61,7 +61,7 @@
 	let { data }: Props = $props();
 
 	const stageName = $derived(getStageName(data.test.idol.name, data.test.idol.group_name));
-	const idolGroup = $derived(data.test.idol.group_name);
+	const idolGroup = $derived(data.test.idol.group_name === '(G)I-DLE' ? 'G-Idle' : data.test.idol.group_name);
 	const userName = $derived(data.test.userName);
 	const firstInsight = $derived(data.test.freeInsights[0] ?? '');
 	const idolImageUrl = $derived(getIdolImage(data.test.idol.name));

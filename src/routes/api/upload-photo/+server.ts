@@ -12,7 +12,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!user) throw error(401, 'Unauthorized');
 
 	const uploadType = new URL(request.url).searchParams.get('type') || 'photo';
-	const path = uploadType === 'custom_target' ? `${user.id}/custom_target.jpg` : `${user.id}/photo.jpg`;
+	const path = uploadType === 'custom_target' ? `${user.id}/custom_target.webp` : `${user.id}/photo.webp`;
 
 	const form = await request.formData().catch(() => null);
 	const file = form?.get('photo');
@@ -24,14 +24,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const resized = await sharp(bytes)
 		.rotate()
 		.resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
-		.jpeg({ quality: 85 })
+		.webp({ quality: 80 })
 		.toBuffer();
 
 	const admin = getSupabaseAdmin();
 
 	const { error: uploadError } = await admin.storage
 		.from(BUCKET)
-		.upload(path, resized, { contentType: 'image/jpeg', upsert: true });
+		.upload(path, resized, { contentType: 'image/webp', upsert: true });
 	if (uploadError) throw error(500, 'Failed to upload photo');
 
 	if (uploadType === 'photo') {
@@ -54,7 +54,7 @@ export const DELETE: RequestHandler = async ({ request, locals }) => {
 	if (!user) throw error(401, 'Unauthorized');
 
 	const uploadType = new URL(request.url).searchParams.get('type') || 'photo';
-	const path = uploadType === 'custom_target' ? `${user.id}/custom_target.jpg` : `${user.id}/photo.jpg`;
+	const path = uploadType === 'custom_target' ? `${user.id}/custom_target.webp` : `${user.id}/photo.webp`;
 
 	const admin = getSupabaseAdmin();
 	await admin.storage.from(BUCKET).remove([path]);

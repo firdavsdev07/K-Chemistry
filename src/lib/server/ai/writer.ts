@@ -39,19 +39,19 @@ Return ONLY valid JSON with this exact structure:
     "<insight 3 - 2-3 sentences about why this pairing makes sense astrologically>"
   ],
   "premiumData": {
-    "howIdolSeesYou": "<A detailed paragraph of 3-4 sentences reacting to their hobbies/dislikes from the idol's perspective. Give meaningful, fun insights. Keep it under 65 words.>",
-    "dangerousSide": "<A detailed paragraph of 3-4 sentences about the intense or hidden conflicts of this pairing. Keep it under 65 words.>",
-    "bestMatchInGroup": "<name of member and a detailed explanation of why they align. Keep it under 45 words.>",
-    "idolMessage": "<A personal message from the idol using their name. Must be a warm, engaging paragraph of 3-4 sentences. Keep it under 75 words.>",
-    "twinFlameKarma": "<A detailed paragraph of 2-3 sentences about astrological past-life resonance. Keep it under 55 words.>",
-    "loveLanguage": "<A detailed paragraph of 2-3 sentences about affection synergy. Keep it under 55 words.>",
-    "destinyProphecy": "<A detailed paragraph of 2-3 sentences predicting their path crossing scenario. Keep it under 55 words.>"
+    "howIdolSeesYou": "<A detailed, immersive paragraph of 5-7 sentences reacting to their hobbies, likes, and dislikes from the idol's perspective. Give deep, meaningful, and fun insights. Around 100-120 words.>",
+    "dangerousSide": "<A detailed paragraph of 5-7 sentences about the intense, hidden conflicts, jealousy points, or magnetic friction of this pairing. Around 100-120 words.>",
+    "bestMatchInGroup": "<name of another group member and a detailed explanation of how your vibe aligns with them, comparing it to your main bias. Around 70-80 words.>",
+    "idolMessage": "<A deeply personal, warm, and highly immersive letter from the idol to the user using their name. Must be a beautiful, rich paragraph of 6-8 sentences filled with character-specific references. Around 120-150 words.>",
+    "twinFlameKarma": "<A detailed, poetic paragraph of 4-5 sentences about astrological past-life resonance, karmic lessons, and soul-level attraction. Around 80-100 words.>",
+    "loveLanguage": "<A detailed paragraph of 4-5 sentences explaining your affection synergy, how you communicate care, and how your love languages align. Around 80-100 words.>",
+    "destinyProphecy": "<A detailed, cinematic scenario of 4-5 sentences predicting a realistic path-crossing scenario in the K-pop industry. Around 80-100 words.>"
   }
 }`;
 
 	return groqJSON<CompatibilityResult>({
 		model: 'llama-3.3-70b-versatile',
 		prompt,
-		maxTokens: 1024
+		maxTokens: 2048
 	});
 }

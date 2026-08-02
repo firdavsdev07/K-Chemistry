@@ -74,6 +74,28 @@
     background: rgba(255, 255, 255, 0.1);
     border-radius: 2px;
   }
+
+  /* Global cursor resets for interactive elements */
+  a,
+  button,
+  select,
+  summary,
+  input[type="submit"],
+  input[type="button"],
+  input[type="checkbox"],
+  input[type="radio"],
+  [role="button"],
+  .cursor-pointer {
+    cursor: pointer;
+  }
+
+  /* Disabled state cursors */
+  [disabled],
+  [disabled] *,
+  .disabled,
+  .disabled * {
+    cursor: not-allowed;
+  }
 }
 
 /* 4. Custom utility classes — intentionally outside @layer so they reliably override Tailwind when mixed */

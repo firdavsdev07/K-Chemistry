@@ -141,7 +141,7 @@ export async function composeMockupCard(
   ]);
 
   return applyColorGrade(composite, grade)
-    .jpeg({ quality: 85 })
+    .webp({ quality: 80 })
     .toBuffer();
 }
 
@@ -175,6 +175,6 @@ export async function composePremiumCard(
   ]);
 
   return applyColorGrade(composite, grade)
-    .jpeg({ quality: 90 })
+    .webp({ quality: 80 })
     .toBuffer();
 }

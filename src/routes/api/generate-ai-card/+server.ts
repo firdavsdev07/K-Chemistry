@@ -166,7 +166,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   const fullIdolName = finalUseCustomTarget ? "Custom Partner" : (idolName ?? `${idolGroup ?? ""} ${stageName}`);
-  const cardFileName = `${idolSlug(fullIdolName)}_${artStyle ?? "fantasy"}.jpg`;
+  const cardFileName = `${idolSlug(fullIdolName)}_${artStyle ?? "fantasy"}.webp`;
   const cardPath = `ai-cards/${userId}/${cardFileName}`;
 
   const hasCredits = (profile.ai_credits ?? 0) >= 10;
@@ -179,7 +179,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     ]);
 
     const existingCard = cardFilesRes.data?.find((f) => f.name === cardFileName);
-    const userPhoto = userPhotoRes.data?.find((f) => f.name === "photo.jpg");
+    const userPhoto = userPhotoRes.data?.find((f) => f.name === "photo.webp");
 
     if (existingCard && userPhoto) {
       const cardTime = new Date(existingCard.created_at || existingCard.updated_at || 0).getTime();
@@ -195,7 +195,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           const cachedBuf = Buffer.from(await cachedBlob.arrayBuffer());
           return json({
             success: true,
-            url: `data:image/jpeg;base64,${cachedBuf.toString("base64")}`,
+            url: `data:image/webp;base64,${cachedBuf.toString("base64")}`,
             mode: "cache",
           });
         }
@@ -213,7 +213,20 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (finalUseCustomTarget) {
     idolRef = await getCustomTargetDataUri(userId);
   } else {
-    idolRef = await getIdolRefDataUri(fullIdolName);
+    let gender: string | undefined = undefined;
+    try {
+      const { data: idolRow } = await db
+        .from("idols")
+        .select("gender")
+        .eq("name", idolName ?? "")
+        .single();
+      if (idolRow) {
+        gender = idolRow.gender;
+      }
+    } catch (dbErr) {
+      console.warn("[generate-ai-card] failed to load idol gender from database:", dbErr);
+    }
+    idolRef = await getIdolRefDataUri(fullIdolName, gender);
   }
   if (!idolRef) throw error(404, "Target reference portrait not found");
 
@@ -236,7 +249,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
       return json({
         success: true,
-        url: `data:image/jpeg;base64,${final.toString("base64")}`,
+        url: `data:image/webp;base64,${final.toString("base64")}`,
         mode: "mockup",
       });
     } catch (mockErr) {
@@ -283,11 +296,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     // Save generated card to Supabase storage with deterministic name
     await db.storage
       .from("user-photos")
-      .upload(cardPath, final, { contentType: "image/jpeg", upsert: true });
+      .upload(cardPath, final, { contentType: "image/webp", upsert: true });
 
     return json({
       success: true,
-      url: `data:image/jpeg;base64,${final.toString("base64")}`,
+      url: `data:image/webp;base64,${final.toString("base64")}`,
       mode: "replicate",
     });
   } catch (e) {

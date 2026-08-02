@@ -3,6 +3,7 @@
 	import { userStore } from '$lib/stores/user';
 	import StarField from '$lib/components/StarField.svelte';
 	import ArtStylePicker from '$lib/components/studio/ArtStylePicker.svelte';
+	import { getStageName } from '$lib/utils/idol-colors';
 
 	interface IdolData {
 		id: string;
@@ -73,6 +74,42 @@
 		if (!selectedIdolId && idols.length > 0) {
 			selectedIdolId = idols[0].id;
 		}
+	});
+
+	let searchQuery = $state('');
+	let isDropdownOpen = $state(false);
+
+	let searchResults = $derived.by(() => {
+		const q = searchQuery.trim().toLowerCase();
+		if (q.length === 0) return idols.slice(0, 10);
+		return idols
+			.filter(
+				(idol) =>
+					idol.name.toLowerCase().includes(q) ||
+					getStageName(idol.name, idol.group_name).toLowerCase().includes(q) ||
+					(idol.group_name?.toLowerCase() || '').includes(q)
+			)
+			.slice(0, 8);
+	});
+
+	function selectIdol(idol: IdolData) {
+		selectedIdolId = idol.id;
+		searchQuery = getStageName(idol.name, idol.group_name);
+		isDropdownOpen = false;
+	}
+
+	import { untrack } from 'svelte';
+
+	$effect(() => {
+		const idolId = selectedIdolId;
+		untrack(() => {
+			if (idolId && idols.length > 0) {
+				const found = idols.find(i => i.id === idolId);
+				if (found) {
+					searchQuery = getStageName(found.name, found.group_name);
+				}
+			}
+		});
 	});
 
 	// The derived target K-Pop idol used for card generation
@@ -408,17 +445,48 @@
 								{#if idols.length === 0}
 									<p class="text-xs text-white/30 text-center p-4">Loading K-Pop idols...</p>
 								{:else}
-									<select
-										id="idol-select"
-										bind:value={selectedIdolId}
-										class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-white focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
-									>
-										{#each idols as idol}
-											<option value={idol.id} class="bg-[#0c0c12] text-white">
-												{idol.name.split('(')[0].trim()} ({idol.group_name})
-											</option>
-										{/each}
-									</select>
+									<div class="relative group w-full">
+										<div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-white/30 group-focus-within:text-purple-400 transition-colors">
+											<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+												<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+											</svg>
+										</div>
+										<input
+											id="idol-search"
+											type="text"
+											bind:value={searchQuery}
+											onfocus={() => (isDropdownOpen = true)}
+											placeholder="Search bias name or group..."
+											class="w-full h-12 pl-12 pr-4 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all"
+										/>
+										<div class="absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-purple-500 to-pink-500 w-0 group-focus-within:w-full transition-all duration-300"></div>
+
+										{#if isDropdownOpen && searchResults.length > 0}
+											<div class="fixed inset-0 z-40" onclick={() => (isDropdownOpen = false)} role="presentation"></div>
+											
+											<div class="absolute top-full left-0 right-0 mt-2 bg-[#0d0d12]/95 backdrop-blur-2xl border border-white/10 rounded-xl overflow-hidden shadow-2xl z-50 max-h-52 overflow-y-auto">
+												{#each searchResults as idol}
+													<button 
+														type="button"
+														class="cursor-pointer w-full text-left px-4 py-3 hover:bg-white/5 flex items-center justify-between group transition-colors border-b border-white/5 last:border-0"
+														onclick={() => selectIdol(idol)}
+													>
+														<div>
+															<p class="text-white text-xs font-semibold group-hover:text-purple-300 transition-colors">
+																{getStageName(idol.name, idol.group_name)}
+															</p>
+															{#if idol.group_name}
+																<p class="text-white/40 text-[9px] mt-0.5">
+																	{idol.group_name === '(G)I-DLE' ? 'G-Idle' : idol.group_name}
+																</p>
+															{/if}
+														</div>
+														<div class="w-2.5 h-2.5 rounded-full opacity-60 group-hover:opacity-100 transition-all border border-white/25 shadow-sm" style="background: {idol.color}; box-shadow: 0 0 10px {idol.color}88"></div>
+													</button>
+												{/each}
+											</div>
+										{/if}
+									</div>
 								{/if}
 							{/if}
 						{/if}
