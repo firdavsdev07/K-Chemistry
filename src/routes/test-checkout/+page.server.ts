@@ -1,9 +1,10 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { LEMON_SQUEEZY_API_KEY } from '$env/static/private';
+import { dev } from '$app/environment';
 
 export const load: PageServerLoad = async () => {
-	// Haqiqiy LS sozlangan bo'lsa bu sahifaga kirish mumkin emas
-	const isLsConfigured = LEMON_SQUEEZY_API_KEY && !LEMON_SQUEEZY_API_KEY.startsWith('your_');
-	if (isLsConfigured) throw redirect(302, '/');
+	// Soxta checkout sahifasi faqat lokal dev serverida ochiladi.
+	// (Avval "LS kaliti hali placeholder'mi" tekshiruvi bor edi — LS sozlanmagan
+	// holda prodga chiqilsa bu sahifa ochiq qolar edi.)
+	if (!dev) throw redirect(302, '/');
 };

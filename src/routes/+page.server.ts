@@ -1,5 +1,4 @@
 import type { PageServerLoad } from './$types';
-import { getSupabaseAdmin } from '$lib/server/supabase';
 import { cached, CACHE_5MIN } from '$lib/server/cache';
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
@@ -7,8 +6,10 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 		return { featuredIdols: [], config: null };
 	}
 
-	// Cache idol list and config in-memory — they change rarely
-	const db = getSupabaseAdmin();
+	// Cache idol list and config in-memory — they change rarely.
+	// RLS client — idols va app_config uchun ochiq o'qish policy'lari bor
+	// (001:69, 006:10), shuning uchun service-role kerak emas.
+	const db = locals.supabase;
 
 	const [featuredIdols, configRows] = await Promise.all([
 		cached('featured-idols', CACHE_5MIN, async () => {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import type { Idol } from '$lib/stores/test';
+	import type { Idol } from '$lib/types/idol';
 
 	import PersonalInfo from './test-form/PersonalInfo.svelte';
 	import InterestsSelection from './test-form/InterestsSelection.svelte';
@@ -120,14 +120,19 @@
 				})
 			});
 
-			if (res.status === 429) {
+			if (!res.ok) {
+				// SvelteKit `error()` javobi { message } shaklida keladi — serverning
+				// aniq xabarini ko'rsatamiz (limit tugadi / AI band va h.k.),
+				// aks holda foydalanuvchi nima bo'lganini bilmaydi.
 				const data = await res.json().catch(() => ({}));
-				error = (data as { message?: string }).message ?? 'Too many tests. Please wait a while.';
+				error =
+					(data as { message?: string }).message ??
+					(res.status === 429
+						? 'Too many tests. Please wait a while.'
+						: 'Something went wrong. Please try again.');
 				loading = false;
 				return;
 			}
-
-			if (!res.ok) throw new Error('Analysis failed');
 
 			const result = await res.json();
 			if (typeof localStorage !== 'undefined') {
@@ -403,3 +408,38 @@
 		{/key}
 	</div>
 </div>
+
+
+<!--
+	To'liq ekran yuklanish holati (P2-7). Avval faqat tugma ichida kichik
+	spinner bor edi, forma orqa fonda o'zgarmay turardi — AI javobi 10-20 soniya
+	davom etgani uchun foydalanuvchi "muzlab qoldimi?" deb sahifani yangilardi
+	va tayyor natijani yo'qotardi.
+-->
+{#if loading}
+	<div
+		class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050507]/92 backdrop-blur-md px-6"
+		role="status"
+		aria-live="polite"
+	>
+		<div class="relative w-24 h-24 mb-8">
+			<div class="absolute inset-0 rounded-full border border-white/10"></div>
+			<div
+				class="absolute inset-0 rounded-full border-2 border-transparent animate-spin"
+				style="border-top-color: {selectedIdol?.color ?? '#ec4899'}; animation-duration: 1.2s"
+			></div>
+			<div
+				class="absolute inset-0 flex items-center justify-center text-2xl"
+				style="color: {selectedIdol?.color ?? '#ec4899'}"
+			>
+				✦
+			</div>
+		</div>
+
+		<h3 class="font-serif text-xl text-white font-bold mb-2 text-center">Analyzing the stars…</h3>
+		<p class="text-xs text-white/40 text-center max-w-xs leading-relaxed">
+			Aligning your chart with {selectedIdol?.name ?? 'your bias'}. This usually takes 10–20 seconds —
+			please don't close this page.
+		</p>
+	</div>
+{/if}

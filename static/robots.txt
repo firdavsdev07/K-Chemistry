@@ -1,3 +1,7 @@
-# allow crawling everything by default
 User-agent: *
-Disallow:
+# Ijtimoiy tarmoq crawler'lari OG rasmini olishi kerak — /api/ ni yopishdan
+# oldin /api/og/ ga ruxsat beramiz (Allow tartibda birinchi turishi kerak).
+Allow: /api/og/
+Disallow: /api/
+Disallow: /admin
+Disallow: /test-checkout

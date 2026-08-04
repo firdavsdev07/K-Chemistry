@@ -1,13 +1,25 @@
 import { json, error } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import { getIdolRefDataUri, getUserPhotoDataUri, idolSlug, CARD_WIDTH, CARD_HEIGHT, CARD_HALF_WIDTH } from "$lib/server/idol-refs";
+import {
+  getIdolRefDataUri,
+  getUserPhotoDataUri,
+  idolSlug,
+  getStylizedIdolCache,
+  putStylizedIdolCache,
+} from "$lib/server/idol-refs";
 import { hasReplicateKey, fetchWithRetry } from "$lib/server/replicate";
 import { stylizePhoto, type ColorGrade } from "$lib/server/card-stylize";
 import { composeMockupCard, composePremiumCard } from "$lib/server/card-composer";
 import { getSupabaseAdmin } from "$lib/server/supabase";
+import { moderateImagePrompt, wrapCustomPrompt } from "$lib/server/moderation";
+import { enforceRateLimit, rateLimitKey, LIMITS } from "$lib/server/rate-limit";
+import { alertError } from "$lib/server/telegram";
 import { checkIsPremium } from "$lib/server/premium";
 
-export const config = { maxDuration: 90 };
+export const config = { maxDuration: 60 };
+
+/** Bitta AI karta narxi. 10 kredit = 1 rasm (005_add_credits.sql izohi). */
+const CREDIT_COST = 10;
 
 const DUO_STYLES: Record<string, { prompt: string; grade: ColorGrade }> = {
   fantasy: {
@@ -113,9 +125,13 @@ async function getCustomTargetDataUri(userId: string): Promise<string | null> {
 
 // Card layout composition and SVG border elements have been extracted to $lib/server/card-composer.ts
 
-export const POST: RequestHandler = async ({ request, locals }) => {
+export const POST: RequestHandler = async ({ request, locals, getClientAddress }) => {
   if (!locals.session) throw error(401, "Sign in required");
   const userId = locals.session.user.id;
+
+  // Kredit asosiy to'siq, lekin mockup yo'li kredit talab qilmaydi — u ham
+  // CPU/sharp sarflaydi. Shuning uchun endpoint darajasida ham limit bor.
+  await enforceRateLimit(rateLimitKey("ai-card", userId, getClientAddress()), LIMITS.aiCard);
 
   let body: {
     stageName?: string;
@@ -141,13 +157,27 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     .single();
 
   if (!profile?.photo_url) throw error(400, "Upload your photo first");
-  const isPremium = checkIsPremium(profile);
   const isGalaxyVIP = profile.plan_tier === "galaxy";
-  
+
   const finalUseCustomTarget = useCustomTarget && isGalaxyVIP;
-  
+
   if (!stageName && !finalUseCustomTarget) {
     throw error(400, "Missing stageName or custom target configuration");
+  }
+
+  // Galaxy VIP erkin matni HAQIQIY idolning yuz-referensiga qo'llanadi —
+  // moderatsiyasiz bu Replicate ToS buzilishi va deepfake huquqiy xavfi (P0-6).
+  const rawCustomPrompt = customPrompt && isGalaxyVIP ? customPrompt.trim() : "";
+  let safeCustomPrompt = "";
+  if (rawCustomPrompt) {
+    const verdict = moderateImagePrompt(rawCustomPrompt);
+    if (!verdict.ok) {
+      console.warn(
+        `[generate-ai-card] customPrompt bloklandi (user ${userId}, term: ${verdict.matched ?? "length"})`,
+      );
+      throw error(400, verdict.reason ?? "This description is not allowed.");
+    }
+    safeCustomPrompt = wrapCustomPrompt(rawCustomPrompt);
   }
 
   // Check if AI generation is globally enabled by admin
@@ -168,8 +198,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const fullIdolName = finalUseCustomTarget ? "Custom Partner" : (idolName ?? `${idolGroup ?? ""} ${stageName}`);
   const cardFileName = `${idolSlug(fullIdolName)}_${artStyle ?? "fantasy"}.webp`;
   const cardPath = `ai-cards/${userId}/${cardFileName}`;
-
-  const hasCredits = (profile.ai_credits ?? 0) >= 10;
 
   // Check if this card was already generated with the current profile photo to save API costs
   try {
@@ -220,7 +248,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         .select("gender")
         .eq("name", idolName ?? "")
         .single();
-      if (idolRow) {
+      if (idolRow?.gender) {
         gender = idolRow.gender;
       }
     } catch (dbErr) {
@@ -231,19 +259,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!idolRef) throw error(404, "Target reference portrait not found");
 
   const styleDef = DUO_STYLES[artStyle ?? ""] ?? DUO_STYLES.fantasy;
-  // Use pre-defined card layout dimensions from idol-refs
-  const W = CARD_WIDTH;
-  const H = CARD_HEIGHT;
-  const half = CARD_HALF_WIDTH;
 
   const finalScore = score !== undefined && score !== null ? Number(score) : null;
 
-  // --- FREE TRIAL / NO CREDITS MOCKUP GENERATION ---
-  if (!hasCredits || !aiEnabledGlobal) {
+  // Bepul ko'rinish — AI o'chirilgan yoki kredit yetmagan hollarda.
+  async function respondWithMockup() {
     try {
       console.log(`[generate-ai-card] generating mockup preview for user ${userId} with ${fullIdolName}`);
-      const userPhotoBuffer = Buffer.from(userPhoto.split(",")[1], "base64");
-      const idolPhotoBuffer = Buffer.from(idolRef.split(",")[1], "base64");
+      const userPhotoBuffer = Buffer.from(userPhoto!.split(",")[1], "base64");
+      const idolPhotoBuffer = Buffer.from(idolRef!.split(",")[1], "base64");
 
       const final = await composeMockupCard(userPhotoBuffer, idolPhotoBuffer, finalScore, styleDef.grade);
 
@@ -258,6 +282,33 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
   }
 
+  if (!aiEnabledGlobal) return respondWithMockup();
+
+  // MUDDATI O'TGAN OBUNA — kredit yechishdan oldingi IKKINCHI to'siq.
+  //
+  // Obuna tugaganda kreditni nolga tushiradigan yagona narsa — Lemon
+  // Squeezy'ning `subscription_expired` webhook'i (api/payment/+server.ts).
+  // Agar u yetib kelmasa (hodisa LS panelida yoqilmagan, tarmoq uzilgan yoki
+  // retry'lar tugagan), kredit hisobda qolib ketardi. Bu endpoint esa faqat
+  // "kreding bormi" deb so'rardi, "obunang amaldami" deb emas — natijada
+  // bekor qilgan foydalanuvchi qolgan kredit bilan cheksiz muddat karta
+  // yasab yuraverardi, har biri Replicate'da real pul turadi.
+  //
+  // `premium_until` profilning o'zida turadi va webhook'ga bog'liq emas,
+  // shuning uchun bu mustaqil ikkinchi qatlam bo'ladi (009 dagi kabi mantiq).
+  //
+  // DIQQAT: tekshiruv faqat PULLIK tarifdagilarga tegishli. Har bir yangi
+  // foydalanuvchi 10 ta bepul kredit oladi (005_add_credits.sql) — bu aynan
+  // bitta kartaga yetadi va mahsulotning "sinab ko'r" ilgagi. `plan_tier`
+  // shartisiz bu yerda bepul kartaning o'zi ham o'chib qolardi.
+  const isPaidPlan = profile.plan_tier !== "free";
+  if (isPaidPlan && !checkIsPremium(profile)) {
+    console.log(
+      `[generate-ai-card] obuna muddati o'tgan (user ${userId}, tarif ${profile.plan_tier}) — mockup qaytarildi`,
+    );
+    return respondWithMockup();
+  }
+
   // --- PREMIUM INSTANTID AI GENERATION (REPLICATE) ---
   if (!hasReplicateKey()) {
     return json(
@@ -266,32 +317,71 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     );
   }
 
+  // KREDITNI OLDINDAN, ATOMIK RAVISHDA BAND QILAMIZ.
+  //
+  // Avval kredit generatsiyadan KEYIN JS'da ayirilardi:
+  //     .update({ ai_credits: Math.max(0, profile.ai_credits - 10) })
+  // Bu read-modify-write edi — bir vaqtda yuborilgan ikki so'rov bir xil
+  // boshlang'ich qiymatni o'qib, ikkalasi ham bitta yechimni yozardi, ya'ni
+  // foydalanuvchi bitta kredit evaziga ikkita rasm olardi. `consume_ai_credits`
+  // (009 migration) bitta SQL bayonoti — poyga mumkin emas.
+  //
+  // Xato bo'lsa kredit `refund_ai_credits` bilan qaytariladi, shuning uchun
+  // "muvaffaqiyatsiz urinish uchun pul olinmaydi" xossasi saqlanib qoladi.
+  const { data: remaining, error: creditErr } = await db.rpc("consume_ai_credits", {
+    p_user_id: userId,
+    p_amount: CREDIT_COST,
+  });
+
+  if (creditErr) {
+    await alertError("generate-ai-card:credits", creditErr, { userId });
+    throw error(500, "Could not verify your credits. Please try again.");
+  }
+
+  // NULL => kredit yetarli emas (hech nima yechilmadi) — bepul ko'rinish.
+  if (remaining === null || remaining === undefined) {
+    return respondWithMockup();
+  }
+
   try {
-    const promptTemplate = (customPrompt && isGalaxyVIP) ? customPrompt : styleDef.prompt;
+    const promptTemplate = safeCustomPrompt || styleDef.prompt;
+
+    // Idol yarmi hamma foydalanuvchi uchun bir xil — uni GLOBAL keshdan olamiz
+    // (Replicate xarajatining yarmi shu chaqiruvga ketardi). Kesh faqat
+    // oldindan tayyorlangan uslub uchun; custom target/custom prompt bo'lsa
+    // natija foydalanuvchiga xos, keshlash noto'g'ri bo'lardi.
+    const idolCacheKey =
+      !finalUseCustomTarget && !safeCustomPrompt
+        ? `${idolSlug(fullIdolName)}_${artStyle ?? "fantasy"}`
+        : null;
+
+    let rightBuf: Buffer | null = idolCacheKey ? await getStylizedIdolCache(idolCacheKey) : null;
+    if (rightBuf) {
+      console.log(`[generate-ai-card] idol yarmi keshdan olindi: ${idolCacheKey}`);
+    }
 
     const [leftStylized, rightStylized] = await Promise.all([
       stylizePhoto(userPhoto, `${promptTemplate}, ${POSE_FAN}`),
-      stylizePhoto(idolRef, `${promptTemplate}, ${POSE_IDOL}`),
-    ]);
-    if (!leftStylized || !rightStylized) throw new Error("stylize failed");
-
-    const [leftBuf, rightBuf] = await Promise.all([
-      fetchWithRetry(leftStylized).then((r) => r.arrayBuffer()),
-      fetchWithRetry(rightStylized).then((r) => r.arrayBuffer()),
+      rightBuf ? Promise.resolve(null) : stylizePhoto(idolRef, `${promptTemplate}, ${POSE_IDOL}`),
     ]);
 
-    const final = await composePremiumCard(
-      Buffer.from(leftBuf),
-      Buffer.from(rightBuf),
-      finalScore,
-      styleDef.grade
-    );
+    if (!leftStylized) throw new Error("stylize failed (user half)");
+    if (!rightBuf && !rightStylized) throw new Error("stylize failed (idol half)");
 
-    // Deduct 10 AI credits
-    await db
-      .from("profiles")
-      .update({ ai_credits: Math.max(0, profile.ai_credits - 10) })
-      .eq("id", userId);
+    const toBuffer = async (url: string): Promise<Buffer> => {
+      const res = await fetchWithRetry(url);
+      const ab = (await res.arrayBuffer()) as ArrayBuffer;
+      return Buffer.from(new Uint8Array(ab));
+    };
+
+    const leftBuf = await toBuffer(leftStylized);
+
+    if (!rightBuf) {
+      rightBuf = await toBuffer(rightStylized!);
+      if (idolCacheKey) await putStylizedIdolCache(idolCacheKey, rightBuf);
+    }
+
+    const final = await composePremiumCard(leftBuf, rightBuf, finalScore, styleDef.grade);
 
     // Save generated card to Supabase storage with deterministic name
     await db.storage
@@ -302,9 +392,20 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       success: true,
       url: `data:image/webp;base64,${final.toString("base64")}`,
       mode: "replicate",
+      creditsRemaining: remaining,
     });
   } catch (e) {
-    console.error("[generate-ai-card] duo pipeline failed:", e);
+    // Band qilingan kreditni qaytaramiz — mijoz muvaffaqiyatsiz generatsiya
+    // uchun to'lamasligi kerak.
+    const { error: refundErr } = await db.rpc("refund_ai_credits", {
+      p_user_id: userId,
+      p_amount: CREDIT_COST,
+    });
+    if (refundErr) {
+      await alertError("generate-ai-card:refund", refundErr, { userId, amount: CREDIT_COST });
+    }
+
+    await alertError("generate-ai-card", e, { userId, idol: fullIdolName, artStyle });
     return json(
       { success: false, error: "Generation failed" },
       { status: 502 },

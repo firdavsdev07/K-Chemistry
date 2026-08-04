@@ -1,10 +1,11 @@
 import { env } from '$env/dynamic/private';
-import { GROQ_API_KEY } from '$env/static/private';
 
 // GROQ_API_KEYS=key1,key2,key3 (optional, comma-separated) — falls back to the
 // single GROQ_API_KEY if unset, so existing single-key setups keep working.
 const keys = (env.GROQ_API_KEYS?.split(',').map((k) => k.trim()).filter(Boolean)) ?? [];
-if (keys.length === 0) keys.push(GROQ_API_KEY);
+// Bitta kalitli eski sozlamalar ishlashda davom etsin.
+// `$env/dynamic/private` ataylab — static bo'lsa kalit yo'qligida build sinardi.
+if (keys.length === 0 && env.GROQ_API_KEY) keys.push(env.GROQ_API_KEY);
 
 const cooldowns = new Map<string, number>();
 let cursor = 0;

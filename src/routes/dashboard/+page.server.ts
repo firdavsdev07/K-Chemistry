@@ -1,7 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { checkIsPremium } from '$lib/server/premium';
-import { getSupabaseAdmin } from '$lib/server/supabase';
 import { cached, CACHE_5MIN } from '$lib/server/cache';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -12,7 +11,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return { profile: null, tests: [], photoSignedUrl: null, idols: [] };
 	}
 
-	const db = getSupabaseAdmin();
+	// RLS client — idols ochiq o'qiladi (001:69), service-role kerak emas
+	const db = locals.supabase;
 
 	// Run all three queries in parallel — they are independent
 	const [profileRes, testsRes, idols] = await Promise.all([

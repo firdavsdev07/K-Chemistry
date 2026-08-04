@@ -63,6 +63,47 @@ export async function getUserPhotoDataUri(photoPath: string): Promise<string | n
 	return `data:image/webp;base64,${webp.toString('base64')}`;
 }
 
+// ─── Stylize qilingan idol yarmining GLOBAL keshi ──────────────────────────
+// Idol portreti hamma foydalanuvchi uchun BIR XIL. Kesh bo'lmasa har bir yangi
+// foydalanuvchi "Jungkook + anime" so'raganda o'sha portret qaytadan Replicate'ga
+// yuboriladi — bu har kartada ikkinchi chaqiruv, ya'ni AI xarajatining yarmi.
+// Natija bucket ichida `stylized/<slug>_<style>.webp` sifatida saqlanadi va
+// keyingi barcha foydalanuvchilarga bepul beriladi.
+//
+// DIQQAT: kesh faqat oldindan tayyorlangan uslublar uchun. Galaxy VIP'ning
+// erkin customPrompt'i yoki custom target rasmi bo'lsa natija foydalanuvchiga
+// xos — u holda caller keshni umuman ishlatmasligi kerak.
+const STYLIZED_PREFIX = 'stylized';
+
+export async function getStylizedIdolCache(cacheKey: string): Promise<Buffer | null> {
+	try {
+		const db = getSupabaseAdmin();
+		const { data: blob } = await db.storage
+			.from(BUCKET)
+			.download(`${STYLIZED_PREFIX}/${cacheKey}.webp`);
+		if (!blob) return null;
+		return Buffer.from(await blob.arrayBuffer());
+	} catch {
+		return null;
+	}
+}
+
+export async function putStylizedIdolCache(cacheKey: string, image: Buffer): Promise<void> {
+	try {
+		const db = getSupabaseAdmin();
+		await db.storage
+			.from(BUCKET)
+			.upload(`${STYLIZED_PREFIX}/${cacheKey}.webp`, image, {
+				contentType: 'image/webp',
+				upsert: true
+			});
+	} catch (e) {
+		// Kesh yozilmasa ham generatsiya muvaffaqiyatli — faqat keyingi safar
+		// yana pul ketadi. Asosiy oqimni to'xtatmaymiz.
+		console.warn('[idol-refs] stylize keshini yozib bo‘lmadi:', e);
+	}
+}
+
 // ─── Card Layout Dimensions ────────────────────────────────────────────────
 // Used by generate-ai-card to pre-resize images to EXACTLY the final layout
 // dimensions before compositing, saving memory and serverless bandwidth.

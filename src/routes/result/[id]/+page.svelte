@@ -4,6 +4,7 @@
 	import { toPng } from 'html-to-image';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
+	import { PUBLIC_APP_URL } from '$env/static/public';
 	import QRCode from 'qrcode';
 	import ShareCard from '$lib/components/ShareCard.svelte';
 	import StarField from '$lib/components/StarField.svelte';
@@ -109,6 +110,14 @@
 	let tiltX = $state(0);
 	let tiltY = $state(0);
 
+	// Ulashish uchun ABSOLYUT URL'lar. Crawler'lar sahifani JS'siz o'qiydi,
+	// shuning uchun bu qiymatlar server-render paytida ham to'g'ri bo'lishi
+	// kerak — window.location'ga tayanib bo'lmaydi.
+	const shareUrl = $derived(`${PUBLIC_APP_URL}/result/${data.test.id}`);
+	const shareDescription = $derived(
+		`I got ${data.test.score}% compatibility with ${data.test.idol.name}! Find out yours on K-Chemistry.`
+	);
+
 	let ticketCardImgUrl = $state('');
 	let shareCardImgUrl = $state('');
 	let storyCardImgUrl = $state('');
@@ -208,10 +217,34 @@
 	}
 
 	async function copyLink() {
-		await navigator.clipboard.writeText(window.location.href);
+		// window.location.href emas, shareUrl — natija havolasi query
+		// parametrlarsiz, canonical ko'rinishda ulashilsin.
+		await navigator.clipboard.writeText(shareUrl);
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}
+
+	// To'g'ridan-to'g'ri ulashish havolalari. Web Share API ko'p desktop
+	// brauzerlarda umuman yo'q — avval faqat o'sha bor edi, ya'ni ulashishning
+	// yagona yo'li mavjud bo'lmagan tugma edi.
+	const shareTargets = $derived([
+		{
+			label: 'X',
+			href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareDescription)}&url=${encodeURIComponent(shareUrl)}`
+		},
+		{
+			label: 'Telegram',
+			href: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareDescription)}`
+		},
+		{
+			label: 'WhatsApp',
+			href: `https://wa.me/?text=${encodeURIComponent(`${shareDescription} ${shareUrl}`)}`
+		},
+		{
+			label: 'Facebook',
+			href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
+		}
+	]);
 
 	let downloadingCard = $state(false);
 	let sharingCard = $state(false);
@@ -505,7 +538,13 @@
 
 <svelte:head>
 	<title>{data.test.score}% Chemistry with {data.test.idol.name} — K-Chemistry</title>
-	<meta name="description" content="I got {data.test.score}% compatibility with {data.test.idol.name}! Find out yours on K-Chemistry." />
+	<!--
+		og:* teglari BU YERDA emas — ular +layout.svelte da, load'dan kelgan
+		`data.meta` asosida chiqariladi. Bir xil teg ikki marta chiqsa
+		crawler'lar birinchisini (umumiy variantni) olib, natijaga xos
+		rasmni e'tiborsiz qoldirardi. Rasmning o'zi /api/og/[id] da
+		sharp orqali generatsiya qilinadi.
+	-->
 </svelte:head>
 
 <div class="min-h-dvh relative pb-24 text-white bg-[#050507] overflow-x-hidden font-sans">
@@ -530,6 +569,22 @@
 				{copied ? 'Copied Link!' : 'Share Result'}
 			</button>
 		</header>
+
+		<!-- To'g'ridan-to'g'ri ulashish havolalari (Web Share API ko'p desktop
+		     brauzerlarda yo'q, shuning uchun bular doim ishlaydigan zaxira) -->
+		<div class="flex items-center justify-center gap-2 flex-wrap mb-10 -mt-4">
+			<span class="text-[11px] uppercase tracking-[0.2em] text-white/25 mr-1">Share to</span>
+			{#each shareTargets as target (target.label)}
+				<a
+					href={target.href}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="cursor-pointer text-xs font-medium px-3.5 py-1.5 rounded-full border border-white/10 hover:bg-white/5 transition-all text-white/60 hover:text-white"
+				>
+					{target.label}
+				</a>
+			{/each}
+		</div>
 
 		<!-- Main Content: Desktop-friendly Hero Layout -->
 		<div class="flex flex-col lg:flex-row items-center lg:items-start gap-12 mb-20">

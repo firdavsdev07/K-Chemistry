@@ -1,12 +1,19 @@
-import { json, redirect, fail } from '@sveltejs/kit';
+import { redirect, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getSupabaseAdmin } from '$lib/server/supabase';
-import { ADMIN_USERNAME, ADMIN_PASSWORD } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { invalidateCache } from '$lib/server/cache';
+import {
+	ADMIN_COOKIE,
+	ADMIN_COOKIE_OPTIONS,
+	createAdminToken,
+	verifyAdminToken
+} from '$lib/server/admin-session';
+import { enforceRateLimit, LIMITS } from '$lib/server/rate-limit';
+import { alertError, sendTelegram } from '$lib/server/telegram';
 
 export const load: PageServerLoad = async ({ cookies }) => {
-	const session = cookies.get('admin_session');
-	const isAuthenticated = session === 'authenticated';
+	const isAuthenticated = verifyAdminToken(cookies.get(ADMIN_COOKIE));
 
 	if (!isAuthenticated) {
 		return { isAuthenticated: false, config: null, users: [], payments: [] };
@@ -128,32 +135,38 @@ export const load: PageServerLoad = async ({ cookies }) => {
 };
 
 export const actions: Actions = {
-	login: async ({ request, cookies }) => {
+	login: async ({ request, cookies, getClientAddress }) => {
+		// Brute-force himoyasi — avval login urinishlari umuman cheklanmagandi.
+		await enforceRateLimit(`admin-login:ip:${getClientAddress()}`, LIMITS.adminLogin);
+
 		const data = await request.formData();
 		const username = data.get('username');
 		const password = data.get('password');
 
+		// Dinamik env — sozlanmagan bo'lsa build sinmaydi, quyidagi tekshiruv ishlaydi.
+		const { ADMIN_USERNAME, ADMIN_PASSWORD } = env;
+		if (!ADMIN_USERNAME || !ADMIN_PASSWORD) {
+			await alertError('admin-login', new Error('ADMIN_USERNAME/ADMIN_PASSWORD sozlanmagan'));
+			return fail(500, { error: 'Admin panel is not configured' });
+		}
+
 		if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-			cookies.set('admin_session', 'authenticated', {
-				path: '/admin',
-				httpOnly: true,
-				sameSite: 'strict',
-				maxAge: 60 * 60 * 24 // 24 hours
-			});
+			cookies.set(ADMIN_COOKIE, createAdminToken(), ADMIN_COOKIE_OPTIONS);
+			await sendTelegram(`🔐 Admin panelga kirildi (IP: ${getClientAddress()})`);
 			return { success: true };
 		}
 
+		console.warn(`[admin] muvaffaqiyatsiz login urinishi, IP: ${getClientAddress()}`);
 		return fail(400, { error: 'Incorrect credentials' });
 	},
 
 	logout: async ({ cookies }) => {
-		cookies.delete('admin_session', { path: '/admin' });
+		cookies.delete(ADMIN_COOKIE, { path: ADMIN_COOKIE_OPTIONS.path });
 		throw redirect(303, '/admin');
 	},
 
 	updateSettings: async ({ request, cookies }) => {
-		const session = cookies.get('admin_session');
-		if (session !== 'authenticated') {
+		if (!verifyAdminToken(cookies.get(ADMIN_COOKIE))) {
 			return fail(403, { error: 'Unauthorized' });
 		}
 
@@ -241,8 +254,7 @@ export const actions: Actions = {
 	},
 
 	giftCredits: async ({ request, cookies }) => {
-		const session = cookies.get('admin_session');
-		if (session !== 'authenticated') {
+		if (!verifyAdminToken(cookies.get(ADMIN_COOKIE))) {
 			return fail(403, { error: 'Unauthorized' });
 		}
 

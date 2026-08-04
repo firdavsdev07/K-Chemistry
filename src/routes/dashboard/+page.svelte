@@ -1,6 +1,9 @@
 <script lang="ts">
 	import StarField from '$lib/components/StarField.svelte';
 	import type { Idol } from '$lib/types/idol';
+	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
+	import { invalidateAll } from '$app/navigation';
 
 	interface Test {
 		id: string;
@@ -19,6 +22,7 @@
 		is_premium: boolean;
 		premium_until: string | null;
 		ai_credits: number;
+		plan_tier: string;
 	}
 
 	interface Props {
@@ -33,6 +37,40 @@
 
 	const profile = $derived(data.profile);
 	const tests = $derived(data.tests);
+
+	// LS brauzerni to'lovdan ~2s keyin qaytaradi, kredit yozadigan webhook esa
+	// ~30s kechikadi — oradagi vaqtda eski balans ko'rinmasin uchun kutish holati.
+	let activating = $state(false);
+	let activationTimedOut = $state(false);
+
+	const planIsActive = $derived((profile?.plan_tier ?? 'free') !== 'free');
+
+	onMount(() => {
+		if ($page.url.searchParams.get('checkout') !== 'success') return;
+		if (planIsActive) return;
+
+		activating = true;
+		let stopped = false;
+		const deadline = Date.now() + 120_000;
+
+		(async () => {
+			while (!stopped && Date.now() < deadline) {
+				await new Promise((r) => setTimeout(r, 2500));
+				if (stopped) return;
+				await invalidateAll();
+				if (planIsActive) break;
+			}
+			if (stopped) return;
+			activating = false;
+			// Ikki daqiqada ham kelmasa — webhook yo'lda muammo bor. Foydalanuvchi
+			// jimgina qolmasin, aloqa yo'li ko'rsatilsin.
+			if (!planIsActive) activationTimedOut = true;
+		})();
+
+		return () => {
+			stopped = true;
+		};
+	});
 
 	const avgScore = $derived(
 		tests.length
@@ -96,6 +134,34 @@
 				{/if}
 			</div>
 		</div>
+
+		<!-- To'lovdan keyingi faollashtirish holati -->
+		{#if activating}
+			<div class="mb-6 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3">
+				<svg class="animate-spin shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.5">
+					<path d="M21 12a9 9 0 1 1-6.219-8.56" stroke-linecap="round" />
+				</svg>
+				<div>
+					<p class="text-amber-300 text-xs font-bold tracking-wide">Payment received — activating your plan…</p>
+					<p class="text-amber-200/50 text-[10px] mt-0.5">
+						Your Starlight Coins usually land within a minute. This page updates by itself — no need to refresh.
+					</p>
+				</div>
+			</div>
+		{:else if activationTimedOut}
+			<div class="mb-6 flex items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.07] px-4 py-3">
+				<svg class="shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5">
+					<circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+				</svg>
+				<div>
+					<p class="text-red-300 text-xs font-bold tracking-wide">This is taking longer than usual</p>
+					<p class="text-red-200/50 text-[10px] mt-0.5">
+						Your payment went through, but the plan has not activated yet. Nothing is lost — please
+						<a href="/#contact" class="underline hover:text-red-200">contact us</a> and we will sort it out.
+					</p>
+				</div>
+			</div>
+		{/if}
 
 		<!-- Top Grid: Profile & Stats -->
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">

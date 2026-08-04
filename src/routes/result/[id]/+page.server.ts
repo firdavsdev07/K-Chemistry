@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { PUBLIC_APP_URL } from '$env/static/public';
 import { checkIsPremium } from '$lib/server/premium';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -33,7 +34,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// Idol query depends on test.idol_id — must be sequential
 	const { data: idol, error: idolError } = await locals.supabase
 		.from('idols')
-		.select('id, name, group_name, color, color_rgb, youtube_mv_id')
+		.select('id, name, group_name, color, color_rgb')
 		.eq('id', test.idol_id)
 		.single();
 
@@ -79,7 +80,20 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		};
 	}
 
+	// Ijtimoiy tarmoq meta ma'lumotlari. Layout bularni O'QIYDI va og:* teglarini
+	// BITTA joyda chiqaradi — teglar ikki marta chiqsa (layout + sahifa)
+	// crawler'lar birinchisini olardi, ya'ni natijaga xos rasm e'tiborsiz qolardi.
+	const score = test.score ?? 0;
+	const meta = {
+		type: 'article',
+		title: `${score}% Chemistry with ${idol.name}`,
+		description: `I got ${score}% compatibility with ${idol.name}! Find out yours on K-Chemistry.`,
+		image: `${PUBLIC_APP_URL}/api/og/${test.id}`,
+		url: `${PUBLIC_APP_URL}/result/${test.id}`
+	};
+
 	return {
+		meta,
 		test: {
 			id: test.id,
 			score: test.score ?? 0,
@@ -90,7 +104,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				group_name: idol.group_name ?? '',
 				color: idol.color,
 				color_rgb: idol.color_rgb,
-				youtube_mv_id: idol.youtube_mv_id
+				// 008_seed_100_idols.sql dagi MV ID larning ko'pi soxta —
+				// ketma-ket generatsiya qilingan (ziemG0sMXIY/Z/0, sJ8kG14X3N0..8).
+				// 011 migration ularni NULL qiladi va `mv_verified` bayrog'ini
+				// kiritadi. Bu maydon hozircha UI'da render qilinmaydi, shuning
+				// uchun uni umuman so'ramaymiz — MV bloki qo'shilganda so'rovga
+				// `mv_verified` ni qo'shing va faqat true bo'lganda ko'rsating.
+				youtube_mv_id: null
 			},
 			freeInsights: resultData?.freeInsights ?? [],
 			premiumData: isPremium ? (rawPremium ?? null) : null,

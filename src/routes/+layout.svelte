@@ -3,7 +3,12 @@
 	import { onMount } from 'svelte';
 	import { createBrowserClient, isBrowser } from '@supabase/ssr';
 	import { invalidate } from '$app/navigation';
-	import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
+	import {
+		PUBLIC_SUPABASE_URL,
+		PUBLIC_SUPABASE_ANON_KEY,
+		PUBLIC_APP_URL
+	} from '$env/static/public';
+	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { userStore } from '$lib/stores/user';
 	import { page } from '$app/stores';
 	import Sidebar from '$lib/components/Sidebar.svelte';
@@ -87,13 +92,52 @@
 	});
 
 	const pathname = $derived($page.url.pathname);
+
+	// Ijtimoiy tarmoq meta ma'lumotlari BITTA joyda chiqariladi. Sahifa o'zining
+	// `meta` obyektini load'dan qaytarsa (masalan /result/[id]), o'sha ishlatiladi;
+	// aks holda umumiy zaxira. Teglarni ham layout, ham sahifa chiqarsa ular
+	// ikki marta paydo bo'lardi va crawler'lar birinchisini — ya'ni umumiy
+	// variantni — olib, natijaga xos rasmni e'tiborsiz qoldirardi.
+	const meta = $derived({
+		type: 'website',
+		title: 'K-Chemistry — Your cosmic match with your K-pop bias',
+		description:
+			'Find out your compatibility with your favorite K-pop idol. AI-powered personality matching.',
+		image: `${PUBLIC_APP_URL}/og-image.png`,
+		// `pathname` ham $derived — zaxira obyekt oddiy const bo'lsa og:url
+		// birinchi sahifada muzlab qolardi va client-side navigatsiyadan keyin
+		// yangilanmasdi.
+		url: `${PUBLIC_APP_URL}${pathname}`,
+		...($page.data.meta ?? {})
+	});
+
+	// @vercel/analytics package.json da bor edi, lekin hech qayerda mount
+	// qilinmagandi — o'lik dependency, hech narsani kuzatmasdi (P1-5).
+	injectAnalytics();
 </script>
 
 <svelte:head>
-	<meta
-		name="description"
-		content="Find out your compatibility with your favorite K-pop idol. AI-powered personality matching."
-	/>
+	<meta name="description" content={meta.description} />
+
+	<!--
+		Open Graph (P1-1). Avval butun ilovada birorta ham og:* tegi yo'q edi —
+		natija havolasi Telegram / Instagram DM / KakaoTalk / Twitter'ga
+		tashlanganda quruq matn bo'lib ko'rinardi va butun viral halqa uzilardi.
+	-->
+	<meta property="og:site_name" content="K-Chemistry" />
+	<meta property="og:type" content={meta.type} />
+	<meta property="og:title" content={meta.title} />
+	<meta property="og:description" content={meta.description} />
+	<meta property="og:image" content={meta.image} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content={meta.title} />
+	<meta property="og:url" content={meta.url} />
+
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={meta.title} />
+	<meta name="twitter:description" content={meta.description} />
+	<meta name="twitter:image" content={meta.image} />
 </svelte:head>
 
 {#if pathname === '/' || pathname.startsWith('/admin') || pathname.startsWith('/auth')}

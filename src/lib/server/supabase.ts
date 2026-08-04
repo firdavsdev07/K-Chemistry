@@ -3,7 +3,7 @@ import {
   PUBLIC_SUPABASE_URL,
   PUBLIC_SUPABASE_ANON_KEY,
 } from "$env/static/public";
-import { SUPABASE_SERVICE_KEY } from "$env/static/private";
+import { env } from "$env/dynamic/private";
 import type { Database } from "$lib/types/supabase";
 
 // ---------------------------------------------------------------------------
@@ -35,7 +35,18 @@ export function createSupabaseClient(accessToken?: string): SupabaseClient<Datab
 let _admin: SupabaseClient<Database> | null = null;
 
 export function getSupabaseAdmin(): SupabaseClient<Database> {
-  return (_admin ??= createClient<Database>(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_KEY, {
+  // `$env/dynamic/private` ataylab — `static` bo'lsa bu o'zgaruvchi .env da
+  // yo'qligida BUTUN BUILD sinardi (P0-1 bilan bir xil xato turi). Bu yerda
+  // ham lazy singleton pattern shu maqsadda: build vaqtida hech narsa
+  // tekshirilmaydi, xato faqat mijoz haqiqatan kerak bo'lganda chiqadi.
+  const serviceKey = env.SUPABASE_SERVICE_KEY;
+  if (!serviceKey) {
+    throw new Error(
+      'SUPABASE_SERVICE_KEY sozlanmagan — server tomonidagi amallar ishlamaydi'
+    );
+  }
+
+  return (_admin ??= createClient<Database>(PUBLIC_SUPABASE_URL, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   }));
 }

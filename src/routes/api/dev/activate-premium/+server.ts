@@ -1,12 +1,14 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getSupabaseAdmin } from '$lib/server/supabase';
-import { LEMON_SQUEEZY_API_KEY } from '$env/static/private';
+import { dev } from '$app/environment';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	// Faqat test rejimda ishlaydi
-	const isLsConfigured = LEMON_SQUEEZY_API_KEY && !LEMON_SQUEEZY_API_KEY.startsWith('your_');
-	if (isLsConfigured) throw error(404, 'Not found');
+	// FAQAT lokal dev serverida. Avval bu gate "LEMON_SQUEEZY_API_KEY hali
+	// placeholder'mi" degan tekshiruvga tayanardi — LS sozlanmagan holda prodga
+	// chiqilsa endpoint ochiq qolib, istalgan foydalanuvchi o'ziga bepul premium
+	// + kredit yozib olardi. `dev` build vaqtida false bo'ladi, chetlab bo'lmaydi.
+	if (!dev) throw error(404, 'Not found');
 
 	const session = locals.session;
 	if (!session) throw error(401, 'Unauthorized');

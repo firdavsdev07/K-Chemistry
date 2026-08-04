@@ -1,5 +1,4 @@
 import type { PageServerLoad } from './$types';
-import { getSupabaseAdmin } from '$lib/server/supabase';
 import { cached, CACHE_5MIN } from '$lib/server/cache';
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
@@ -7,7 +6,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 		return { idols: [] };
 	}
 
-	const db = getSupabaseAdmin();
+	// RLS client — idols jadvalida ochiq o'qish policy'si bor (001:69)
+	const db = locals.supabase;
 
 	const idols = await cached('all-idols', CACHE_5MIN, async () => {
 		const { data } = await db

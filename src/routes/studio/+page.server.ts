@@ -1,7 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { checkIsPremium } from '$lib/server/premium';
-import { getSupabaseAdmin } from '$lib/server/supabase';
 import { cached, CACHE_5MIN } from '$lib/server/cache';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -12,7 +11,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return { profile: null, tests: [], photoSignedUrl: null, aiCards: [], selectedTestId: null };
 	}
 
-	const db = getSupabaseAdmin();
+	// RLS client — idols ochiq o'qiladi (001:69), service-role kerak emas
+	const db = locals.supabase;
 
 	// Query param to auto-select a test
 	const selectedTestId = url.searchParams.get('testId');

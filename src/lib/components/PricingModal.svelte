@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Modal from '$lib/components/ui/Modal.svelte';
+	import { page } from '$app/stores';
 
 	interface Props {
 		open: boolean;
@@ -8,6 +9,20 @@
 	}
 
 	let { open = $bindable(false), onclose, oncheckout }: Props = $props();
+
+	// Narx va kredit soni app_config'dan (layout data orqali) keladi.
+	// Avval bu yerda "$3.99" va "25 AI Duo Photos" qattiq yozilgandi — admin
+	// panelda narx yoki kredit o'zgartirilsa modal eski qiymatni ko'rsatib
+	// turardi va foydalanuvchi checkout'da boshqa summani ko'rardi.
+	const cosmic = $derived(
+		$page.data.tiers?.find((t: { id: string }) => t.id === 'cosmic') ?? {
+			name: 'Cosmic Pass',
+			price: 3.99,
+			credits: 250
+		}
+	);
+	// 10 kredit = 1 rasm (005_add_credits.sql)
+	const cosmicImages = $derived(Math.floor((cosmic.credits ?? 0) / 10));
 </script>
 
 <Modal {open} {onclose} title="" maxWidth="max-w-3xl">
@@ -96,10 +111,10 @@
 						</div>
 						<h3 class="text-lg font-bold text-white mb-1">Cosmic</h3>
 						<div class="flex items-baseline gap-1">
-							<span class="text-2xl font-bold text-white">$3.99</span>
-							<span class="text-white/50 text-xs">/ one-time</span>
+							<span class="text-2xl font-bold text-white">${cosmic.price}</span>
+							<span class="text-white/50 text-xs">/ month</span>
 						</div>
-						<p class="text-purple-200/50 text-[10px] mt-1.5">Full access to everything K-Chemistry has to offer.</p>
+						<p class="text-purple-200/50 text-[10px] mt-1.5">Billed monthly. Your coins refresh every cycle — cancel anytime.</p>
 					</div>
 
 					<div class="space-y-2 mb-6 pt-2 border-t border-white/5 relative z-10">
@@ -109,7 +124,7 @@
 						</div>
 						<div class="flex items-start gap-2.5">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.5" class="shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
-							<span class="text-xs text-white/90 font-medium">Generates 25 AI Duo Photos</span>
+							<span class="text-xs text-white/90 font-medium">{cosmic.credits} credits — about {cosmicImages} AI Duo Photos</span>
 						</div>
 						<div class="flex items-start gap-2.5">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.5" class="shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>

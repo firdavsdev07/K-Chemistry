@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
 	import { onMount, onDestroy } from 'svelte';
 	import AudioPlayer from '$lib/components/AudioPlayer.svelte';
 	import StarField from '$lib/components/StarField.svelte';
@@ -26,8 +27,9 @@
 
 	let { data }: Props = $props();
 
-	const user = $derived($userStore.user);
-	const isPremium = $derived($userStore.isPremium);
+	// `$page.data` SSR'da ham mavjud — Sidebar.svelte dagi izohga qarang.
+	const user = $derived($page.data.user ?? $userStore.user);
+	const isPremium = $derived($page.data.isPremium ?? $userStore.isPremium);
 
 	function startTest() {
 		goto('/test');
@@ -188,8 +190,14 @@
 
 	<!-- Footer -->
 	<footer class="py-8 text-center border-t border-white/5 relative z-10">
-		<p class="text-white/20 text-[10px] tracking-wide">
-			K-Chemistry · For entertainment purposes only
+		<nav class="flex items-center justify-center gap-4 mb-3 text-[11px]">
+			<a href="/privacy" class="text-white/35 hover:text-white/70 transition-colors">Privacy Policy</a>
+			<span class="text-white/15">·</span>
+			<a href="/terms" class="text-white/35 hover:text-white/70 transition-colors">Terms of Service</a>
+		</nav>
+		<p class="text-white/20 text-[10px] tracking-wide max-w-md mx-auto leading-relaxed">
+			K-Chemistry · For entertainment purposes only. Not affiliated with or endorsed by any
+			artist, group, or agency.
 		</p>
 	</footer>
 </main>

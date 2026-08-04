@@ -7,8 +7,13 @@
 	import { goto } from '$app/navigation';
 
 	const pathname = $derived($page.url.pathname);
-	const user = $derived($userStore.user);
-	const isPremium = $derived($userStore.isPremium);
+
+	// `$page.data` SSR'da ham mavjud; `$userStore` esa `$effect` bilan to'ladi va
+	// hydration'gacha bo'sh — shu sabab "Login" tugmasi chaqnab ketardi. Do'konni
+	// SSR'da to'ldirib bo'lmaydi: modul darajasidagi writable serverda so'rovlar
+	// o'rtasida umumiy bo'lib, sessiyani oqizib yuborardi.
+	const user = $derived($page.data.user ?? $userStore.user);
+	const isPremium = $derived($page.data.isPremium ?? $userStore.isPremium);
 
 	let showPricingModal = $state(false);
 
@@ -184,6 +189,14 @@
 				Sign In
 			</a>
 		{/if}
+
+		<!-- Huquqiy havolalar: ilova yuz rasmlarini saqlaydi, shuning uchun
+		     Privacy Policy har sahifadan yetib boradigan bo'lishi kerak -->
+		<nav class="flex items-center justify-center gap-2 pt-1 text-[9px]">
+			<a href="/privacy" class="text-white/25 hover:text-white/60 transition-colors">Privacy</a>
+			<span class="text-white/10">·</span>
+			<a href="/terms" class="text-white/25 hover:text-white/60 transition-colors">Terms</a>
+		</nav>
 	</div>
 </aside>
 

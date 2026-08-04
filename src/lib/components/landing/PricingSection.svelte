@@ -84,7 +84,7 @@
 							
 							<div class="flex items-baseline gap-1 mb-6">
 								<span class="text-3xl font-bold text-white">${tier.price}</span>
-								<span class="text-white/40 text-xs">/ one-time</span>
+								<span class="text-white/40 text-xs">/ month</span>
 							</div>
 
 							<!-- Glowing Coin Credit Value -->

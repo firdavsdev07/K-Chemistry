@@ -1,19 +1,21 @@
 import type { PageServerLoad } from './$types';
 import { checkIsPremium } from '$lib/server/premium';
-import { getSupabaseAdmin } from '$lib/server/supabase';
 import { cached, CACHE_5MIN } from '$lib/server/cache';
 
-export const load: PageServerLoad = async ({ parent }) => {
+export const load: PageServerLoad = async ({ parent, locals }) => {
 	const parentData = await parent();
 	const isPremium = parentData.isPremium ?? false;
 
-	const db = getSupabaseAdmin();
+	// RLS client — app_config uchun ochiq o'qish policy'si bor (006:10)
+	const db = locals.supabase;
 
 	// Cache config — shared with homepage cache key
-	const configRows = await cached('app-config', CACHE_5MIN, async () => {
-		const { data } = await db.from('app_config').select('key, value');
-		return data ?? [];
-	});
+	const configRows = db
+		? await cached('app-config', CACHE_5MIN, async () => {
+				const { data } = await db.from('app_config').select('key, value');
+				return data ?? [];
+			})
+		: [];
 
 	const config: Record<string, any> = {};
 	for (const row of configRows) {

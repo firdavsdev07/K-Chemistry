@@ -13,6 +13,8 @@ export type Database = {
 					color: string;
 					color_rgb: string;
 					youtube_mv_id: string | null;
+					/** 011 migration — MV linki faqat qo'lda tasdiqlangandan keyin ko'rsatiladi */
+					mv_verified: boolean;
 					image_url: string | null;
 					keywords: string[] | null;
 					is_featured: boolean;
@@ -28,6 +30,7 @@ export type Database = {
 					color?: string;
 					color_rgb?: string;
 					youtube_mv_id?: string | null;
+					mv_verified?: boolean;
 					image_url?: string | null;
 					keywords?: string[] | null;
 					is_featured?: boolean;
@@ -43,6 +46,7 @@ export type Database = {
 					color?: string;
 					color_rgb?: string;
 					youtube_mv_id?: string | null;
+					mv_verified?: boolean;
 					image_url?: string | null;
 					keywords?: string[] | null;
 					gender?: 'male' | 'female' | null;
@@ -179,6 +183,33 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			showcase_cards: {
+				Row: {
+					id: string;
+					user_id: string;
+					card_path: string;
+					display_name: string | null;
+					idol_name: string | null;
+					score: number | null;
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					user_id: string;
+					card_path: string;
+					display_name?: string | null;
+					idol_name?: string | null;
+					score?: number | null;
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					display_name?: string | null;
+					idol_name?: string | null;
+					score?: number | null;
+				};
+				Relationships: [];
+			};
 			app_config: {
 				Row: {
 					key: string;
@@ -199,7 +230,52 @@ export type Database = {
 			};
 		};
 		Views: { [_ in never]: never };
-		Functions: { [_ in never]: never };
+		Functions: {
+			/** 009 — atomik kredit yechish. Kredit yetmasa null qaytaradi. */
+			consume_ai_credits: {
+				Args: { p_user_id: string; p_amount: number };
+				Returns: number | null;
+			};
+			/** 009 — generatsiya muvaffaqiyatsiz bo'lganda kreditni qaytarish */
+			refund_ai_credits: {
+				Args: { p_user_id: string; p_amount: number };
+				Returns: number | null;
+			};
+			/** 012 — refund bo'lganda berilgan kreditni qaytarib olish (nolda to'xtaydi) */
+			revoke_ai_credits: {
+				Args: { p_user_id: string; p_amount: number };
+				Returns: number | null;
+			};
+			/** 009 — webhook uchun: kredit qo'shish + tarif/premium belgilash */
+			grant_ai_credits: {
+				Args: {
+					p_user_id: string;
+					p_amount: number;
+					p_tier: string | null;
+					p_premium_until: string | null;
+				};
+				Returns: number | null;
+			};
+			/** 017 — oylik obuna: kreditni qo'shmaydi, tarif miqdoriga tenglashtiradi */
+			reset_ai_credits: {
+				Args: {
+					p_user_id: string;
+					p_amount: number;
+					p_tier: string | null;
+					p_premium_until: string | null;
+				};
+				Returns: number | null;
+			};
+			/** 010 — serverless'da ishlaydigan rate limit hisoblagichi */
+			check_rate_limit: {
+				Args: { p_bucket: string; p_limit: number; p_window_seconds: number };
+				Returns: { allowed: boolean; retry_after_seconds: number }[];
+			};
+			prune_rate_limits: {
+				Args: Record<string, never>;
+				Returns: undefined;
+			};
+		};
 		Enums: { [_ in never]: never };
 		CompositeTypes: { [_ in never]: never };
 	};

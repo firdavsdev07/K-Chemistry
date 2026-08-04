@@ -1,4 +1,9 @@
-import { RESEND_API_KEY } from '$env/static/private';
+import { env } from '$env/dynamic/private';
+
+// DIQQAT: `$env/dynamic/private` — `static` EMAS. Static build vaqtida hal
+// bo'ladi, ya'ni bu o'zgaruvchi .env da bo'lmasa (yoki izohga olinsa) BUTUN
+// BUILD sinadi. Resend ixtiyoriy integratsiya — u sozlanmagani uchun deploy
+// to'xtab qolmasligi kerak.
 
 export async function sendCosmicEmail(options: {
 	to: string;
@@ -8,6 +13,7 @@ export async function sendCosmicEmail(options: {
 	buttonText?: string;
 	buttonUrl?: string;
 }) {
+	const RESEND_API_KEY = env.RESEND_API_KEY;
 	if (!RESEND_API_KEY) {
 		console.error('RESEND_API_KEY env variable is missing.');
 		return { success: false, error: 'Resend API key not configured' };

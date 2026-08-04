@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
 	import { userStore } from '$lib/stores/user';
 	import StarField from '$lib/components/StarField.svelte';
 
@@ -23,7 +24,8 @@
 
 	let { data }: Props = $props();
 
-	const user = $derived($userStore.user);
+	// `$page.data` SSR paytida ham mavjud — Sidebar.svelte dagi izohga qarang.
+	const user = $derived($page.data.user ?? $userStore.user);
 	const isPremium = $derived(data.isPremium || $userStore.isPremium);
 
 	async function handleCheckout(tierId: string) {
@@ -65,7 +67,7 @@
 	const faqs = [
 		{
 			q: 'Is this a monthly subscription?',
-			a: 'No. All K-Chemistry plans are a one-time payment. Once unlocked, you receive your Starlight Coins permanently to generate AI Studio photo cards, download High-Res files, and unlock premium chemistry matching readings.'
+			a: 'Yes. All K-Chemistry plans are billed monthly. Your Starlight Coins refresh at the start of every billing cycle — they do not roll over — and you keep full access to the AI Studio photo generator, High-Res downloads, and premium chemistry readings for as long as your plan is active. You can cancel anytime; your plan stays active until the end of the period you already paid for, and any coins left over expire together with the plan.'
 		},
 		{
 			q: 'How does the AI Studio Photo Generator work?',
@@ -172,7 +174,7 @@
 						
 						<div class="flex items-baseline gap-1 mb-6">
 							<span class="text-3xl font-bold text-white">${tier.price}</span>
-							<span class="text-white/40 text-xs">/ one-time</span>
+							<span class="text-white/40 text-xs">/ month</span>
 						</div>
 
 						<!-- Glowing Coin Credit Value -->

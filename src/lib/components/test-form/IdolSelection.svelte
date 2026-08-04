@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Idol } from '$lib/stores/test';
+	import type { Idol } from '$lib/types/idol';
 
 	interface Props {
 		idols: Idol[];

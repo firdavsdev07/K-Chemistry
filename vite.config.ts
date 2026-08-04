@@ -7,6 +7,15 @@ export default defineConfig({
 		sveltekit(),
 		tailwindcss()
 	],
+	server: {
+		// Vite notanish `Host` sarlavhasi bilan kelgan so'rovni 403 bilan rad
+		// etadi (DNS rebinding himoyasi). Lemon Squeezy webhook'ini lokal
+		// sinash uchun ngrok tunneli kerak, uning hosti esa har ishga
+		// tushirishda o'zgaradi — shuning uchun butun domen ruxsat etiladi.
+		// Bu FAQAT `vite dev` ga tegishli; prod build'da server bo'limi
+		// umuman ishlatilmaydi, ya'ni deploy'ga hech qanday ta'siri yo'q.
+		allowedHosts: ['.ngrok-free.app', '.ngrok.io', '.ngrok.app']
+	},
 	build: {
 		target: 'es2022',
 		rollupOptions: {

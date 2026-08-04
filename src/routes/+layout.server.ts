@@ -1,6 +1,7 @@
 import type { LayoutServerLoad } from './$types';
 import { checkIsPremium } from '$lib/server/premium';
 import { getSupabaseAdmin } from '$lib/server/supabase';
+import { loadTiers } from '$lib/server/tiers';
 
 export const load: LayoutServerLoad = async ({ locals, depends }) => {
 	depends('supabase:auth');
@@ -30,5 +31,11 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 		isPremium = checkIsPremium(profile);
 	}
 
-	return { session, user, isPremium };
+	// Tariflar layout darajasida — Sidebar'dagi PricingModal ularni qattiq
+	// kodlangan qiymatlar o'rniga shu yerdan oladi. Avval modal "$3.99" ni
+	// o'zida yozib qo'ygandi: admin panelda narx o'zgartirilsa ham modal eski
+	// narxni ko'rsatib turardi. `loadTiers()` keshlangan (5 daq).
+	const tiers = await loadTiers();
+
+	return { session, user, isPremium, tiers };
 };

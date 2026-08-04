@@ -2,18 +2,17 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { researchIdol } from '$lib/server/ai/pipeline';
 import { getSupabaseAdmin } from '$lib/server/supabase';
-import { checkRateLimit } from '$lib/server/rate-limit';
+import { enforceRateLimit, rateLimitKey, LIMITS } from '$lib/server/rate-limit';
+import { alertError } from '$lib/server/telegram';
 
 export const POST: RequestHandler = async ({ request, locals, getClientAddress }) => {
 	const user = locals.user;
-	// Separate key namespace from /api/ai — compound web-search calls are slower/pricier,
-	// worth limiting independently even though it reuses the same anon/user thresholds.
-	const key = user ? `research:user:${user.id}` : `research:ip:${getClientAddress()}`;
-	const { allowed, retryAfterMs } = checkRateLimit(key, !!user);
-	if (!allowed) {
-		const minutes = Math.ceil(retryAfterMs / 60000);
-		throw error(429, `Too many requests. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
-	}
+	// Separate key namespace from /api/ai — research calls are slower/pricier,
+	// worth limiting independently.
+	await enforceRateLimit(
+		rateLimitKey('research', user?.id, getClientAddress()),
+		LIMITS.research
+	);
 
 	let body: unknown;
 	try {
@@ -37,7 +36,13 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 		.maybeSingle();
 	if (existing) return json({ idol: existing });
 
-	const researched = await researchIdol(query);
+	let researched;
+	try {
+		researched = await researchIdol(query);
+	} catch (e) {
+		await alertError('api/idols/research', e, { query });
+		throw error(503, 'The stars are busy right now. Please try again in a moment.');
+	}
 	if (!researched) throw error(404, `"${query}" wasn't found as a K-pop idol`);
 
 	const { data: inserted, error: insertError } = await db
