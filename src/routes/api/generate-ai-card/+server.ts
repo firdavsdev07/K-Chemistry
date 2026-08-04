@@ -284,23 +284,10 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 
   if (!aiEnabledGlobal) return respondWithMockup();
 
-  // MUDDATI O'TGAN OBUNA — kredit yechishdan oldingi IKKINCHI to'siq.
-  //
-  // Obuna tugaganda kreditni nolga tushiradigan yagona narsa — Lemon
-  // Squeezy'ning `subscription_expired` webhook'i (api/payment/+server.ts).
-  // Agar u yetib kelmasa (hodisa LS panelida yoqilmagan, tarmoq uzilgan yoki
-  // retry'lar tugagan), kredit hisobda qolib ketardi. Bu endpoint esa faqat
-  // "kreding bormi" deb so'rardi, "obunang amaldami" deb emas — natijada
-  // bekor qilgan foydalanuvchi qolgan kredit bilan cheksiz muddat karta
-  // yasab yuraverardi, har biri Replicate'da real pul turadi.
-  //
-  // `premium_until` profilning o'zida turadi va webhook'ga bog'liq emas,
-  // shuning uchun bu mustaqil ikkinchi qatlam bo'ladi (009 dagi kabi mantiq).
-  //
-  // DIQQAT: tekshiruv faqat PULLIK tarifdagilarga tegishli. Har bir yangi
-  // foydalanuvchi 10 ta bepul kredit oladi (005_add_credits.sql) — bu aynan
-  // bitta kartaga yetadi va mahsulotning "sinab ko'r" ilgagi. `plan_tier`
-  // shartisiz bu yerda bepul kartaning o'zi ham o'chib qolardi.
+  // Ikkinchi himoya qatlami: `subscription_expired` webhook'i kelmasa kredit
+  // hisobda qolib ketardi va bekor qilgan mijoz karta yasashda davom etardi.
+  // `plan_tier` sharti shart — bepul userning 10 ta boshlang'ich krediti
+  // (005_add_credits.sql) aynan bitta kartaga yetadi va o'chib qolmasligi kerak.
   const isPaidPlan = profile.plan_tier !== "free";
   if (isPaidPlan && !checkIsPremium(profile)) {
     console.log(

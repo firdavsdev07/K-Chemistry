@@ -62,8 +62,7 @@
 			}
 			if (stopped) return;
 			activating = false;
-			// Ikki daqiqada ham kelmasa — webhook yo'lda muammo bor. Foydalanuvchi
-			// jimgina qolmasin, aloqa yo'li ko'rsatilsin.
+			// Ikki daqiqada kelmasa webhook'da muammo bor — foydalanuvchi jimgina qolmasin.
 			if (!planIsActive) activationTimedOut = true;
 		})();
 

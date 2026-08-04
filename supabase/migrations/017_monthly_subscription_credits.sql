@@ -1,20 +1,11 @@
 -- ============================================================================
 -- 017 — Oylik obuna: kreditni QO'SHISH emas, YANGILASH (reset)
 --
--- MUAMMO: 009 dagi `grant_ai_credits()` kreditni jamlab borardi:
---     ai_credits = ai_credits + p_amount
--- Bu bir martalik xarid modeli uchun to'g'ri edi. Oylik obunada esa noto'g'ri:
--- mijoz 250 kreditning 40 tasini ishlatsa, keyingi oy 460 ta bo'lardi. Bir
--- necha oy to'lab zaxira to'plagach obunani bekor qilib, o'sha zaxirani uzoq
--- vaqt ishlatib yurish mumkin edi — ya'ni "obuna" amalda chegirmali bir
--- martalik xaridga aylanardi.
---
--- YECHIM: kredit — oylik RUXSAT, jamg'arma emas. Har to'lovda qiymat aynan
--- tarif miqdoriga tenglashtiriladi.
---
--- `grant_ai_credits()` O'CHIRILMAYDI — u hali ham kerak bo'lishi mumkin
--- (masalan admin panelidan qo'lda kredit sovg'a qilish yoki kelajakda
--- bir martalik "kredit paketi" sotish). Faqat webhook endi uni chaqirmaydi.
+-- 009 dagi `grant_ai_credits()` kreditni jamlardi (ai_credits + p_amount). Oylik
+-- obunada bu noto'g'ri: ishlatilmagan kredit to'planib borsa, mijoz bir necha oy
+-- to'lab zaxira yig'gach obunani bekor qilib uni uzoq ishlatib yurardi. Kredit —
+-- oylik ruxsat, jamg'arma emas. `grant_ai_credits()` qoldirildi (admin qo'lda
+-- kredit berishi uchun), faqat webhook endi uni chaqirmaydi.
 -- ============================================================================
 
 create or replace function public.reset_ai_credits(
@@ -43,9 +34,7 @@ begin
 end;
 $$;
 
--- Bu funksiyani FAQAT server (service_role) chaqira oladi. Aks holda
--- foydalanuvchi o'ziga to'g'ridan-to'g'ri kredit yozib olardi — aynan 009 da
--- yopilgan teshikning takrori bo'lardi.
+-- Faqat service_role chaqira oladi — aks holda 009 da yopilgan teshik qaytadi.
 revoke all on function public.reset_ai_credits(uuid, integer, text, timestamptz)
   from public, anon, authenticated;
 grant execute on function public.reset_ai_credits(uuid, integer, text, timestamptz)
