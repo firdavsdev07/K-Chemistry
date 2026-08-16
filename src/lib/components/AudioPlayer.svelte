@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
+	import { enteredByGesture } from '$lib/stores/portal';
 
 	const MV_POOL = [
 		{ id: 'ioNng23DkIM', title: 'BLACKPINK — How You Like That' },
@@ -26,6 +27,21 @@
 	let player       : YTPlayer | null = null;
 	let videoFailed  = $state(false);
 	let currentTitle = $state('');
+
+	let hasAutoUnmuted = false;
+	$effect(() => {
+		if ($enteredByGesture && player && !hasAutoUnmuted) {
+			hasAutoUnmuted = true;
+			setTimeout(() => {
+				try {
+					player?.unMute();
+					soundOn = true;
+				} catch (e) {
+					console.warn('Auto unmute failed:', e);
+				}
+			}, 500);
+		}
+	});
 
 	function shuffle<T>(arr: T[]): T[] {
 		const a = [...arr];
@@ -153,8 +169,8 @@
 		</div>
 	{/if}
 
-	<div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-[#080808]"></div>
-	<div class="absolute inset-0 bg-gradient-to-r from-[#080808]/80 via-transparent to-[#080808]/80"></div>
+	<div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-space"></div>
+	<div class="absolute inset-0 bg-gradient-to-r from-space/80 via-transparent to-space/80"></div>
 </div>
 
 <style>
@@ -206,7 +222,7 @@
 					{/if}
 				</div>
 				<div class="min-w-0">
-					<p class="text-white/40 text-[9px] uppercase tracking-widest leading-none mb-0.5">Now Playing</p>
+					<p class="text-ink-3 text-[9px] uppercase tracking-widest leading-none mb-0.5">Now Playing</p>
 					<p class="text-white text-[11px] font-medium truncate max-w-[140px] leading-tight">{currentTitle}</p>
 				</div>
 			</div>

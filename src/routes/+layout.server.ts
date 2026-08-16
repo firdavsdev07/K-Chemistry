@@ -8,10 +8,14 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 	const { session, user } = locals;
 
 	let isPremium = false;
+	// Sidebar nishoni uchun kerak — usiz har qanday premium foydalanuvchiga
+	// eng arzon tarif nomi ("Cosmic Member") ko'rsatilardi.
+	let planTier = 'free';
+
 	if (user && locals.supabase) {
 		const { data: profile, error: profileError } = await locals.supabase
 			.from('profiles')
-			.select('is_premium, premium_until')
+			.select('is_premium, premium_until, plan_tier')
 			.eq('id', user.id)
 			.single();
 
@@ -29,6 +33,7 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 		}
 
 		isPremium = checkIsPremium(profile);
+		planTier = profile?.plan_tier ?? 'free';
 	}
 
 	// Tariflar layout darajasida — Sidebar'dagi PricingModal ularni qattiq
@@ -37,5 +42,5 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 	// narxni ko'rsatib turardi. `loadTiers()` keshlangan (5 daq).
 	const tiers = await loadTiers();
 
-	return { session, user, isPremium, tiers };
+	return { session, user, isPremium, planTier, tiers };
 };

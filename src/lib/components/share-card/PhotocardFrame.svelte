@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { readableOnDark, readableOnDarkRgb } from '$lib/utils/idol-colors';
 	interface Props {
 		score: number;
 		scoreLabel: string;
@@ -28,9 +29,13 @@
 		artStyle,
 		stars
 	}: Props = $props();
+
+	// Tashqi idol rasmi yuklanmasa (havola o'lik yoki tarmoq bloklagan)
+	// buzuq rasm belgisi o'rniga pastdagi chiroyli zaxira ko'rinadi.
+	let imgFailed = $state(false);
 </script>
 
-<div class="card photo" style="--c:{idolColor};--rgb:{idolColorRgb}">
+<div class="card photo" style="--c:{idolColor};--rgb:{idolColorRgb};--c-ink:{readableOnDark(idolColor)};--ink-rgb:{readableOnDarkRgb(idolColor)}">
 	<div class="card-burst" aria-hidden="true"></div>
 
 	<!-- art area: Side-by-side or split Duo design -->
@@ -51,8 +56,8 @@
 			</div>
 			<!-- Idol Column -->
 			<div class="split-col col-idol" style="background: radial-gradient(circle at center, rgba(var(--rgb), 0.3) 0%, #0c0c12 100%)">
-				{#if idolImageUrl}
-					<img src={idolImageUrl} alt={stageName} class="split-img" />
+				{#if idolImageUrl && !imgFailed}
+					<img src={idolImageUrl} alt={stageName} onerror={() => (imgFailed = true)} class="split-img" />
 				{:else}
 					<!-- Stylized Idol Illustration placeholder -->
 					<div class="split-idol-illustration">
@@ -61,10 +66,10 @@
 								<circle cx={s.x} cy={s.y} r={s.r/4} fill="var(--c)" opacity={s.op}/>
 							{/each}
 						</svg>
-						<span class="idol-initial-decor" style="color: var(--c)">{stageName[0]}</span>
+						<span class="idol-initial-decor" style="color: var(--c-ink)">{stageName[0]}</span>
 					</div>
 				{/if}
-				<div class="split-label" style="color: var(--c)">{stageName.toUpperCase()}</div>
+				<div class="split-label" style="color: var(--c-ink)">{stageName.toUpperCase()}</div>
 			</div>
 		</div>
 
@@ -244,12 +249,12 @@
 		font-family: 'Fredoka', sans-serif;
 		font-size: 1.3rem;
 		font-weight: 800;
-		color: var(--c);
+		color: var(--c-ink);
 	}
 	.photo-badge-pct {
 		font-size: 0.8rem;
 		font-weight: 800;
-		color: var(--c);
+		color: var(--c-ink);
 	}
 	.photo-holo {
 		height: 3px;
@@ -288,7 +293,7 @@
 	.photo-idol-name {
 		font-size: 0.9rem;
 		font-weight: 800;
-		color: var(--c);
+		color: var(--c-ink);
 	}
 	.photo-group-text {
 		font-size: 8px;

@@ -14,7 +14,7 @@
 	<div class="grid grid-cols-1 gap-8">
 		
 		<!-- Pass Configuration Tier Panel: COSMIC -->
-		<div class="bg-[#0b0b14]/50 border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
+		<div class="bg-surface-1/50 border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
 			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
 				<div class="flex items-center gap-3">
 					<div class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-pulse"></div>
@@ -81,7 +81,7 @@
 		</div>
 
 		<!-- Pass Configuration Tier Panel: SUPERNOVA -->
-		<div class="bg-[#0b0b14]/50 border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
+		<div class="bg-surface-1/50 border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
 			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
 				<div class="flex items-center gap-3">
 					<div class="w-2.5 h-2.5 rounded-full bg-pink-500 animate-pulse"></div>
@@ -148,7 +148,7 @@
 		</div>
 
 		<!-- Pass Configuration Tier Panel: GALAXY -->
-		<div class="bg-[#0b0b14]/50 border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
+		<div class="bg-surface-1/50 border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
 			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
 				<div class="flex items-center gap-3">
 					<div class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></div>

@@ -40,7 +40,7 @@
 			{/if}
 		</h1>
 
-		<p class="text-white/40 text-sm mb-8 leading-relaxed">
+		<p class="text-ink-3 text-sm mb-8 leading-relaxed">
 			{#if page.status === 404}
 				This result doesn't exist or was removed.
 			{:else}
@@ -56,7 +56,7 @@
 				Take a test
 			</a>
 			<a href="/"
-				class="cursor-pointer px-6 py-3 rounded-xl text-white/60 hover:text-white text-sm transition-colors glass"
+				class="cursor-pointer px-6 py-3 rounded-xl text-ink-2 hover:text-white text-sm transition-colors glass"
 			>
 				Go home
 			</a>

@@ -91,12 +91,13 @@ export async function runReplicate(
 	try {
 		const res = await createPrediction(key, version, input, deadline);
 		if (!res || !res.ok) {
+			const errText = res ? (await res.text()).slice(0, 300) : 'Connection / authorization failed';
 			console.error(
 				'[replicate] create failed:',
 				res?.status,
-				res ? (await res.text()).slice(0, 300) : ''
+				errText
 			);
-			return null;
+			throw new Error(`Replicate API error: ${res?.status || 'unknown'}. ${errText}`);
 		}
 
 		let prediction = await res.json();
@@ -120,13 +121,13 @@ export async function runReplicate(
 
 		if (prediction.status !== 'succeeded') {
 			console.error('[replicate] prediction ended as:', prediction.status, prediction.error ?? '');
-			return null;
+			throw new Error(prediction.error || `Prediction ended as ${prediction.status}`);
 		}
 		const output = prediction.output;
 		return (Array.isArray(output) ? output[0] : output) ?? null;
 	} catch (e) {
 		console.error('[replicate] request failed:', e);
-		return null;
+		throw e;
 	}
 }
 

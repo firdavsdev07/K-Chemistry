@@ -1,8 +1,17 @@
-import { groqJSON } from './client';
-import { validateCompatibilityResult, isDegradedResult } from './validate';
+import { aiJSON } from './client';
+import { validateCompatibilityResult, isDegradedResult, countFallbacks } from './validate';
 import { sanitizeForPrompt, sanitizeList } from '../moderation';
 import { computeAstro } from '$lib/utils/zodiac';
 import type { CompatibilityInput, CompatibilityResult } from './types';
+
+/** Logga yozish uchun: modeldan aslida qanday premium maydonlar kelgani. */
+function describePremiumShape(raw: unknown): string {
+	const premium = (raw as { premiumData?: Record<string, unknown> })?.premiumData ?? {};
+	const shape = Object.entries(premium)
+		.map(([k, v]) => `${k}:${typeof v}${typeof v === 'string' ? `(${v.length})` : ''}`)
+		.join(' ');
+	return shape || "(bo'sh)";
+}
 
 /** Generates the final compatibility reading directly from user input in one fast call. */
 export async function writeReading(
@@ -62,30 +71,78 @@ Return ONLY valid JSON with this exact structure:
     "<insight 3 - 2-3 sentences about why this pairing makes sense astrologically>"
   ],
   "premiumData": {
-    "howIdolSeesYou": "<A detailed, immersive paragraph of 5-7 sentences reacting to their hobbies, likes, and dislikes from the idol's perspective. Give deep, meaningful, and fun insights. Around 100-120 words.>",
-    "dangerousSide": "<A detailed paragraph of 5-7 sentences about the intense, hidden conflicts, jealousy points, or magnetic friction of this pairing. Around 100-120 words.>",
-    "bestMatchInGroup": "<name of another group member and a detailed explanation of how your vibe aligns with them, comparing it to your main bias. Around 70-80 words.>",
-    "idolMessage": "<A deeply personal, warm, and highly immersive letter from the idol to the user using their name. Must be a beautiful, rich paragraph of 6-8 sentences filled with character-specific references. Around 120-150 words.>",
-    "twinFlameKarma": "<A detailed, poetic paragraph of 4-5 sentences about astrological past-life resonance, karmic lessons, and soul-level attraction. Around 80-100 words.>",
-    "loveLanguage": "<A detailed paragraph of 4-5 sentences explaining your affection synergy, how you communicate care, and how your love languages align. Around 80-100 words.>",
-    "destinyProphecy": "<A detailed, cinematic scenario of 4-5 sentences predicting a realistic path-crossing scenario in the K-pop industry. Around 80-100 words.>"
+    "howIdolSeesYou": "<4 sentences reacting to their hobbies, likes and dislikes from the idol's perspective. Deep, meaningful and fun.>",
+    "dangerousSide": "<4 sentences about the intense, hidden conflicts, jealousy points, or magnetic friction of this pairing.>",
+    "bestMatchInGroup": "<4 sentences naming another group member and explaining how the fan's vibe aligns with them, compared to their main bias.>",
+    "idolMessage": "<4 sentences: a personal, warm letter from the idol to the fan using their name, with character-specific references.>",
+    "twinFlameKarma": "<4 poetic sentences about astrological past-life resonance, karmic lessons and soul-level attraction.>",
+    "loveLanguage": "<4 sentences explaining affection synergy, how you communicate care, and how your love languages align.>",
+    "destinyProphecy": "<4 cinematic sentences predicting a realistic path-crossing scenario in the K-pop industry.>"
   }
-}`;
+}
 
-	const raw = await groqJSON<unknown>({
-		model: 'llama-3.3-70b-versatile',
-		prompt,
-		maxTokens: 2048
-	});
+CRITICAL — IDENTICAL LENGTH. Every one of the seven "premiumData" fields must be
+built exactly the same way:
+- EXACTLY 3 sentences. Not 2, not 4. Three.
+- Each sentence 13-14 words, so every field lands at 40-42 words. Never more.
+
+They are displayed side by side as identically sized collectible cards. A field
+longer than 42 words does not fit its card and gets cut off; a shorter one
+leaves the card looking half-empty. Both break the set.
+
+Before returning, re-read all seven fields and check: 3 sentences, ~42 words each.`;
+
+	// Jonli o'lchov: bu prompt odatda ~1000–1200 token qaytaradi. 3000 —
+	// uzunroq ism/vibe matnlari uchun zaxira; hisob faqat ISHLATILGAN tokenga
+	// yoziladi, shuning uchun keng chegara qo'shimcha xarajat keltirmaydi.
+	const askModel = () => aiJSON<unknown>({ prompt, maxTokens: 3000 });
 
 	// LLM javobi hech qachon ishonchli emas — shakl serverda tekshiriladi va
 	// yetishmagan maydonlar zaxira matn bilan to'ldiriladi (validate.ts).
 	// Avval javob to'g'ridan-to'g'ri CompatibilityResult deb qabul qilinardi:
 	// bitta yetishmagan kalit result sahifasini render qilishda serverni
 	// yiqitardi va foydalanuvchi butun natijasini yo'qotardi.
-	const result = validateCompatibilityResult(raw);
+	let raw = await askModel();
+	let result = validateCompatibilityResult(raw);
+
+	// QAYTA URINISH — NEGA: gpt-4o `premiumData` ichidagi 7 maydondan ba'zilarini
+	// tashlab ketadi (jonli sinovda ~3 tadan 1 tasida faqat bitta maydon keldi).
+	// Bu jimgina sifat yo'qotish: pul to'lagan foydalanuvchi premium matn o'rniga
+	// "The stars are still aligning..." zaxira jumlasini ko'radi.
+	//
+	// `json_schema` + `strict: true` bu muammoni butunlay yopadi, LEKIN jonli
+	// o'lchov ko'rsatdiki u matnni 3–5 barobar qisqartiradi (o'rtacha 18–75 so'z,
+	// talab 100–150) — cheklangan dekodlash modelni qisqa javobga suradi.
+	// Shuning uchun boy matn saqlanadi va shakl bitta qayta urinish bilan
+	// tuzatiladi: xatolik ehtimoli ~1/3 dan ~1/9 ga tushadi, qo'shimcha chaqiruv
+	// esa faqat kerak bo'lgandagina ketadi.
 	if (isDegradedResult(result)) {
-		console.warn('[writer] AI javobida yetishmagan maydonlar bor — zaxira matn ishlatildi');
+		console.warn(
+			`[writer] javobda ${countFallbacks(result)} ta maydon yetishmadi — qayta urinilmoqda.`,
+			`Kelgan premiumData: ${describePremiumShape(raw)}`
+		);
+
+		try {
+			const retryRaw = await askModel();
+			const retryResult = validateCompatibilityResult(retryRaw);
+			// Kamroq zaxira maydoni bo'lganini olamiz — ikkinchisi ham to'liq
+			// bo'lmasa, hech bo'lmasa yaxshiroq variant qoladi.
+			if (countFallbacks(retryResult) < countFallbacks(result)) {
+				raw = retryRaw;
+				result = retryResult;
+			}
+		} catch (e) {
+			// Qayta urinish yiqilsa birinchi (qisman) natija bilan davom etamiz —
+			// to'liq bo'lmagan o'qish ham 503 dan yaxshiroq.
+			console.error('[writer] qayta urinish ham muvaffaqiyatsiz:', e);
+		}
+
+		if (isDegradedResult(result)) {
+			console.warn(
+				`[writer] qayta urinishdan keyin ham ${countFallbacks(result)} ta maydon zaxira matn bilan to'ldirildi.`,
+				`Kelgan premiumData: ${describePremiumShape(raw)}`
+			);
+		}
 	}
 
 	return result;

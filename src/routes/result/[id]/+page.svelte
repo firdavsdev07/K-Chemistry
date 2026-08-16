@@ -9,6 +9,7 @@
 	import ShareCard from '$lib/components/ShareCard.svelte';
 	import StarField from '$lib/components/StarField.svelte';
 	import { applyIdolColor, getStageName, getIdolImage } from '$lib/utils/idol-colors';
+	import { getScoreLabel } from '$lib/card/score-tiers';
 	import { userStore } from '$lib/stores/user';
 	import RadarPentagon from '$lib/components/result/RadarPentagon.svelte';
 	import ScoreDisplay from '$lib/components/result/ScoreDisplay.svelte';
@@ -62,6 +63,14 @@
 	let { data }: Props = $props();
 
 	const stageName = $derived(getStageName(data.test.idol.name, data.test.idol.group_name));
+	const scoreLabel = $derived(getScoreLabel(data.test.score));
+
+	/**
+	 * Sahifani KIM ko'ryapti. Ulashilgan havola orqali kelgan mehmon uchun
+	 * "Dashboard" havolasi ham, premium upsell ham mantiqsiz — unga kerakli
+	 * yagona narsa o'z testini topshirish.
+	 */
+	const isViewerSignedIn = $derived(Boolean(data.user ?? $userStore.user));
 	const idolGroup = $derived(data.test.idol.group_name === '(G)I-DLE' ? 'G-Idle' : data.test.idol.group_name);
 	const userName = $derived(data.test.userName);
 	const firstInsight = $derived(data.test.freeInsights[0] ?? '');
@@ -104,6 +113,16 @@
 	// Animated score
 	let displayScore = $state(0);
 	let mounted = $state(false);
+
+	/**
+	 * Suzuvchi "Export & share" tugmasi darhol emas, biroz skrolldan keyin chiqadi.
+	 *
+	 * NEGA: u `fixed bottom` — ya'ni doim biror narsani yopib turadi. Mobil
+	 * skrinshotda u aynan ochilish lahzasi ustiga (ball va "{ism} × {idol}"
+	 * sarlavhasi) tushib qolardi. Endi avval natija toza ko'rinadi, ulashish
+	 * taklifi esa o'qish boshlangach paydo bo'ladi.
+	 */
+	let scrolledPastReveal = $state(false);
 	let copied = $state(false);
 
 	// 3D tilt-on-hover for the card preview
@@ -153,6 +172,12 @@
 		applyIdolColor(data.test.idol.color, data.test.idol.color_rgb);
 		mounted = true;
 
+		const onScroll = () => {
+			scrolledPastReveal = window.scrollY > 260;
+		};
+		onScroll();
+		window.addEventListener('scroll', onScroll, { passive: true });
+
 		const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (prefersReduced) {
 			displayScore = data.test.score;
@@ -168,6 +193,8 @@
 			};
 			requestAnimationFrame(tick);
 		}
+
+		return () => window.removeEventListener('scroll', onScroll);
 	});
 
 	async function handleUnlock() {
@@ -222,6 +249,63 @@
 		await navigator.clipboard.writeText(shareUrl);
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
+	}
+
+	async function copyImageToClipboard(file: File): Promise<boolean> {
+		try {
+			if (navigator.clipboard && window.ClipboardItem) {
+				await navigator.clipboard.write([
+					new ClipboardItem({
+						[file.type]: file
+					})
+				]);
+				return true;
+			}
+		} catch (e) {
+			console.warn('Image clipboard write failed:', e);
+		}
+		return false;
+	}
+
+	async function desktopFallbackShare(files: File[]) {
+		// 1. Copy link
+		await copyLink();
+
+		// 2. Download all files
+		for (const file of files) {
+			const url = URL.createObjectURL(file);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = file.name;
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			URL.revokeObjectURL(url);
+			if (files.length > 1) {
+				await new Promise(r => setTimeout(r, 250));
+			}
+		}
+
+		// 3. Try copying the first image to clipboard
+		let imageCopied = false;
+		if (files.length > 0) {
+			imageCopied = await copyImageToClipboard(files[0]);
+		}
+
+		// 4. Alert user with helpful message
+		let msg = "Direct sharing is not supported on desktop. We have:\n";
+		msg += "1. Downloaded the card image(s) to your computer.\n";
+		if (imageCopied) {
+			msg += "2. Copied the card image to your clipboard (you can paste/Ctrl+V it directly to Instagram, Telegram, etc.).\n";
+		}
+		msg += "3. Copied your result link to clipboard.\n\n";
+		msg += "Noutbukda to'g'ridan-to'g'ri ulashish imkoni yo'q. Shuning uchun:\n";
+		msg += "1. Rasmlar kompyuteringizga yuklandi.\n";
+		if (imageCopied) {
+			msg += "2. Rasm buferga nusxalandi (Instagram yoki Telegramga Ctrl+V orqali joylashingiz mumkin).\n";
+		}
+		msg += "3. Natija havolasi nusxalandi.";
+		alert(msg);
 	}
 
 	// To'g'ridan-to'g'ri ulashish havolalari. Web Share API ko'p desktop
@@ -301,8 +385,7 @@
 					text: `I got a ${data.test.score}% cosmic match with ${stageName} on K-Chemistry! ✦ Check yours now!`
 				});
 			} else {
-				await copyLink();
-				alert('Direct sharing not supported. Result link copied to clipboard so you can paste it anywhere!');
+				await desktopFallbackShare([file]);
 			}
 		} catch (err) {
 			console.error('Sharing failed:', err);
@@ -341,8 +424,7 @@
 					text: `I got a ${data.test.score}% cosmic match with ${stageName} on K-Chemistry! ✦ Check your resonance!`
 				});
 			} else {
-				await copyLink();
-				alert('Direct sharing not supported. Result link copied to clipboard!');
+				await desktopFallbackShare([file]);
 			}
 		} catch (err) {
 			console.error('Sharing ticket failed:', err);
@@ -412,8 +494,7 @@
 					text: `I got a ${data.test.score}% compatibility match with ${stageName}! Check yours on K-Chemistry!`
 				});
 			} else {
-				await copyLink();
-				alert('Multi-file sharing not supported on this browser. Share link copied to clipboard!');
+				await desktopFallbackShare(filesArray);
 			}
 		} catch (err) {
 			console.error('Failed to share all:', err);
@@ -523,8 +604,7 @@
 					text: `I got a ${data.test.score}% compatibility match with ${stageName}! Check yours on K-Chemistry!`
 				});
 			} else {
-				await copyLink();
-				alert('Direct multi-file sharing not supported. Result link copied to clipboard!');
+				await desktopFallbackShare(files);
 			}
 		} catch (err) {
 			console.error('Export sharing failed:', err);
@@ -547,7 +627,7 @@
 	-->
 </svelte:head>
 
-<div class="min-h-dvh relative pb-24 text-white bg-[#050507] overflow-x-hidden font-sans">
+<div class="min-h-dvh relative pb-24 text-white bg-space overflow-x-hidden font-sans">
 	<!-- Background Space Aesthetics -->
 	<div class="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
 		<StarField />
@@ -556,38 +636,38 @@
 	</div>
 
 	<div class="max-w-6xl mx-auto px-6">
-		<!-- Header -->
-		<header class="py-6 flex items-center justify-between border-b border-white/5 mb-10">
-			<a href="/dashboard" class="cursor-pointer inline-flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm group">
-				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="group-hover:-translate-x-1 transition-transform">
-					<path d="M19 12H5M12 19l-7-7 7-7"/>
-				</svg>
-				Dashboard
-			</a>
-			<span class="text-xs font-semibold tracking-[0.2em] text-white/30 uppercase">✦ K-Chemistry</span>
-			<button onclick={copyLink} class="cursor-pointer text-xs font-medium px-4 py-2 rounded-full border border-white/10 hover:bg-white/5 transition-all text-white/70 hover:text-white">
-				{copied ? 'Copied Link!' : 'Share Result'}
+		<!-- Header. Havola orqali kelgan mehmonda "Dashboard" bo'lmaydi —
+		     unga bosh sahifa ko'rsatiladi, aks holda begona sahifaga tashlanardi. -->
+		<header class="py-5 flex items-center justify-between gap-3 border-b border-line mb-10">
+			{#if isViewerSignedIn}
+				<a href="/dashboard" class="cursor-pointer inline-flex items-center gap-2 text-ink-3 hover:text-white transition-colors text-sm group min-h-[40px]">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="group-hover:-translate-x-1 transition-transform" aria-hidden="true">
+						<path d="M19 12H5M12 19l-7-7 7-7"/>
+					</svg>
+					Dashboard
+				</a>
+			{:else}
+				<a href="/" class="cursor-pointer inline-flex items-center gap-1.5 min-h-[40px]">
+					<span class="text-cosmic text-sm opacity-80" aria-hidden="true">✦</span>
+					<span class="font-['Playfair_Display'] font-bold tracking-wide text-[15px]">
+						<span class="text-cosmic">K</span><span class="text-white/90">-Chemistry</span>
+					</span>
+				</a>
+			{/if}
+
+			{#if isViewerSignedIn}
+				<span class="hidden sm:block eyebrow" aria-hidden="true">✦ K-Chemistry</span>
+			{/if}
+
+			<button onclick={copyLink} class="cursor-pointer text-[13px] font-semibold px-4 min-h-[40px] rounded-full border border-line-strong hover:bg-white/5 transition-all text-ink-2 hover:text-white">
+				{copied ? '✓ Link copied' : 'Share'}
 			</button>
 		</header>
 
-		<!-- To'g'ridan-to'g'ri ulashish havolalari (Web Share API ko'p desktop
-		     brauzerlarda yo'q, shuning uchun bular doim ishlaydigan zaxira) -->
-		<div class="flex items-center justify-center gap-2 flex-wrap mb-10 -mt-4">
-			<span class="text-[11px] uppercase tracking-[0.2em] text-white/25 mr-1">Share to</span>
-			{#each shareTargets as target (target.label)}
-				<a
-					href={target.href}
-					target="_blank"
-					rel="noopener noreferrer"
-					class="cursor-pointer text-xs font-medium px-3.5 py-1.5 rounded-full border border-white/10 hover:bg-white/5 transition-all text-white/60 hover:text-white"
-				>
-					{target.label}
-				</a>
-			{/each}
-		</div>
-
-		<!-- Main Content: Desktop-friendly Hero Layout -->
-		<div class="flex flex-col lg:flex-row items-center lg:items-start gap-12 mb-20">
+		<!-- REVEAL → IDENTITY. Ulashish havolalari ataylab PASTGA ko'chirildi:
+		     avval ular natijadan OLDIN turardi, ya'ni odamdan hali ko'rmagan
+		     narsasini ulashish so'ralardi. -->
+		<div class="flex flex-col lg:flex-row items-center lg:items-start gap-12 mb-16">
 			
 			<!-- Left Column: The Share Card -->
 			<div class="relative w-full max-w-[340px] aspect-[3/4] group shrink-0 mx-auto lg:mx-0">
@@ -616,38 +696,55 @@
 					style="background: var(--idol-color)"></div>
 			</div>
 
-			<!-- Right Column: Cosmic Reading & Radar Chart -->
+			<!-- Right Column: Identity → Why → Details -->
 			<div class="flex-1 w-full space-y-8 flex flex-col justify-center">
-				
-				<div class="space-y-4">
-					<div class="flex items-center gap-3">
-						<div class="w-8 h-8 rounded-full flex items-center justify-center border border-white/10 bg-white/5" style="color: var(--idol-color)">
-							<span class="text-xs">✦</span>
-						</div>
-						<h3 class="text-[10px] font-bold tracking-widest text-white/50 uppercase">Cosmic Analysis</h3>
-					</div>
-					
-					<h2 class="text-2xl md:text-3xl font-serif text-white tracking-wide">Deep Connection Details</h2>
-					
-					<div class="space-y-4 text-white/80 leading-relaxed text-sm sm:text-base">
-						{#each data.test.freeInsights as insight}
-							<p>{insight}</p>
-						{/each}
+
+				<!-- IDENTITY: kim bilan kim, va qanchaga. Avval bu ustun
+				     "Deep Connection Details" degan umumiy sarlavha bilan
+				     boshlanardi — natija kimniki ekani sahifa darajasida
+				     umuman aytilmasdi. -->
+				<div class="space-y-4 reveal" style="--ri: 1">
+					<p class="eyebrow eyebrow-accent">✦ Cosmic reading</p>
+
+					<h1 class="font-serif text-3xl md:text-4xl text-white leading-tight tracking-wide">
+						{userName}
+						<span class="text-ink-3 font-light mx-1">×</span>
+						<span style="color: var(--idol-ink)">{stageName}</span>
+					</h1>
+
+					<div class="flex items-baseline gap-3 flex-wrap">
+						<span class="font-mono text-4xl font-black tabular-nums" style="color: var(--idol-ink)">
+							{data.test.score}<span class="text-2xl opacity-70">%</span>
+						</span>
+						<span class="text-lg font-serif text-white/90">{scoreLabel}</span>
+						<span class="meta">{idolGroup}</span>
 					</div>
 				</div>
 
+				<!-- WHY: birinchi insight yetakchi abzats sifatida kattaroq,
+				     qolganlari oddiy o'lchamda — o'qish tartibi shundan tug'iladi. -->
+				<div class="space-y-4 reveal" style="--ri: 2">
+					{#if data.test.freeInsights[0]}
+						<p class="text-white/90 leading-relaxed text-base sm:text-lg border-l-2 pl-4" style="border-color: var(--idol-color)">
+							{data.test.freeInsights[0]}
+						</p>
+					{/if}
 
+					{#each data.test.freeInsights.slice(1) as insight}
+						<p class="text-ink-2 leading-relaxed text-[15px]">{insight}</p>
+					{/each}
+				</div>
 
-				<!-- Stellar Resonance Alignment Pentagon (Free Feature) -->
-				<div class="p-6 md:p-8 rounded-3xl bg-white/[0.02] border border-white/5 relative overflow-hidden">
+				<!-- DETAILS: Stellar Resonance Alignment Pentagon (Free Feature) -->
+				<div class="p-6 md:p-8 rounded-3xl bg-white/[0.02] border border-line relative overflow-hidden reveal" style="--ri: 3">
 					<div class="absolute -top-24 -right-24 w-48 h-48 blur-[40px] opacity-10 pointer-events-none" style="background-color: var(--idol-color)"></div>
-					
-					<div class="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+
+					<div class="flex items-center justify-between gap-3 border-b border-line pb-4 mb-6">
 						<div>
-							<h4 class="text-sm font-bold text-white tracking-wide font-serif">Alignment Pentagon</h4>
-							<p class="text-[10px] text-white/40">Interactive 5-dimensional compatibility shape</p>
+							<h2 class="text-[15px] font-bold text-white tracking-wide font-serif">Alignment Pentagon</h2>
+							<p class="meta mt-0.5">Your 5-dimensional compatibility shape</p>
 						</div>
-						<span class="px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-[9px] text-purple-300 font-bold uppercase tracking-wider font-mono">Free Feature</span>
+						<span class="shrink-0 px-2.5 py-1 rounded bg-purple-500/10 border border-purple-500/25 text-[10px] text-purple-200 font-bold uppercase tracking-wider font-mono">Free</span>
 					</div>
 
 					<div class="flex flex-col sm:flex-row items-center gap-8">
@@ -657,6 +754,64 @@
 				</div>
 			</div>
 		</div>
+
+		<!-- SHARE: endi — natija ko'rilgandan keyin. -->
+		<section class="mb-20" aria-labelledby="share-heading">
+			<div class="rounded-3xl border border-line bg-white/[0.02] p-6 md:p-8 text-center">
+				<h2 id="share-heading" class="font-serif text-xl md:text-2xl text-white mb-1.5">
+					Show the universe your match
+				</h2>
+				<p class="meta mb-6 max-w-md mx-auto">
+					Send your card to the people who would get it.
+				</p>
+
+				<div class="flex items-center justify-center gap-2.5 flex-wrap">
+					{#each shareTargets as target (target.label)}
+						<a
+							href={target.href}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="cursor-pointer text-[13px] font-semibold px-4 min-h-[42px] inline-flex items-center rounded-full border border-line-strong hover:bg-white/8 hover:border-white/30 transition-all text-ink-2 hover:text-white"
+						>
+							{target.label}
+						</a>
+					{/each}
+
+					<button
+						onclick={copyLink}
+						class="cursor-pointer text-[13px] font-semibold px-4 min-h-[42px] inline-flex items-center rounded-full border border-line-strong hover:bg-white/8 transition-all text-ink-2 hover:text-white"
+					>
+						{copied ? '✓ Copied' : 'Copy link'}
+					</button>
+				</div>
+			</div>
+		</section>
+
+		<!-- DISCOVER MORE — faqat mehmon uchun. Ulashilgan havoladan kelgan
+		     odam uchun bu sahifadagi ENG muhim harakat: o'z natijasini olish.
+		     Avval pastda faqat premium AI Studio taklifi bor edi. -->
+		{#if !isViewerSignedIn}
+			<section class="mb-20">
+				<div class="rounded-3xl border p-8 md:p-10 text-center relative overflow-hidden"
+					style="border-color: rgba(var(--idol-color-rgb), 0.25); background: linear-gradient(160deg, rgba(var(--idol-color-rgb), 0.10), rgba(255,255,255,0.02))">
+					<p class="eyebrow eyebrow-accent mb-3">✦ Your turn</p>
+					<h2 class="font-serif text-2xl md:text-3xl text-white mb-3 leading-snug">
+						What's your chemistry with {stageName}?
+					</h2>
+					<p class="text-ink-2 text-[15px] max-w-md mx-auto mb-7 leading-relaxed">
+						Two minutes, five cosmic stages, and a card of your own.
+					</p>
+					<a
+						href="/test?idol={data.test.idol.id}"
+						class="cursor-pointer inline-flex items-center gap-2.5 min-h-[54px] px-8 rounded-full text-white font-bold text-[15px] transition-transform hover:scale-[1.03] active:scale-[0.98] shadow-[0_0_30px_rgba(var(--idol-color-rgb),0.35)]"
+						style="background: linear-gradient(135deg, var(--color-cosmic-deep), var(--color-flare))"
+					>
+						Take the test
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+					</a>
+				</div>
+			</section>
+		{/if}
 
 		<!-- Cosmic Credentials Section: K-Pop Concert Ticket (Free feature) -->
 		<ConcertTicketPass
@@ -681,14 +836,17 @@
 			onUnlock={handleUnlock}
 		/>
 
-		<!-- Bottom Section: Redirect to Studio for Card Gen -->
-		<div class="border-t border-white/5 pt-12">
-			<div class="rounded-3xl bg-gradient-to-r from-purple-900/20 via-[#0a0a0f] to-pink-900/20 border border-white/10 p-8 md:p-12 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+		<!-- Bottom Section: Redirect to Studio for Card Gen.
+		     Faqat tizimga kirgan foydalanuvchiga — mehmonga yuqorida allaqachon
+		     "Take the test" taklifi bor, ikkita raqobatlashuvchi CTA chalkashtiradi. -->
+		{#if isViewerSignedIn}
+		<div class="border-t border-line pt-12">
+			<div class="rounded-3xl bg-gradient-to-r from-purple-900/20 via-surface-1 to-pink-900/20 border border-white/10 p-8 md:p-12 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
 				<div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(168,85,247,0.1)_0%,transparent_50%)] pointer-events-none"></div>
 				
 				<div class="space-y-2 relative z-10 text-center md:text-left">
 					<h2 class="text-2xl font-bold text-white tracking-wide">✦ AI Photo Trading Cards</h2>
-					<p class="text-sm text-white/50 max-w-xl">
+					<p class="text-sm text-ink-2 max-w-xl">
 						Take this compatibility test to the next level. Go to the AI Studio to generate 4 high-resolution, custom styled Duo cards of you and {stageName} together.
 					</p>
 				</div>
@@ -708,18 +866,22 @@
 				</div>
 			</div>
 		</div>
+		{/if}
 	</div>
 </div>
-	
-<!-- Floating Export Trigger Button -->
-{#if mounted}
-	<div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-fit shrink-0">
-		<button 
-			onclick={() => showExportModal = true}
-			class="cursor-pointer px-7 py-4 rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 hover:brightness-110 text-white font-mono text-xs font-black transition-all hover:scale-105 active:scale-95 shadow-[0_8px_32px_rgba(168,85,247,0.4)] flex items-center gap-2.5 border border-white/20"
+
+<!-- Floating Export Trigger Button.
+     MOBIL: pastki navigatsiya paneli ham `fixed bottom-0 z-40` — avval bu tugma
+     aynan uning ustiga tushib, ikkalasi ham qisman bosilmas holga kelardi.
+     Shuning uchun mobilda panel balandligicha ko'tariladi. -->
+{#if mounted && scrolledPastReveal}
+	<div class="fixed bottom-[88px] md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-fit shrink-0 px-4 fade-in">
+		<button
+			onclick={() => (showExportModal = true)}
+			class="cursor-pointer px-6 sm:px-7 min-h-[52px] rounded-full bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 hover:brightness-110 text-white text-[13px] font-bold tracking-wide transition-all hover:scale-105 active:scale-95 shadow-[0_8px_32px_rgba(168,85,247,0.4)] flex items-center gap-2.5 border border-white/20 whitespace-nowrap"
 		>
-			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
-			EXPORT & SHARE STUDIO ✦
+			<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+			Export &amp; share card
 		</button>
 	</div>
 {/if}
@@ -743,7 +905,7 @@
 {#if data.isPremium && data.test.premiumData}
 	<div 
 		id="kpop-premium-story-card" 
-		class="fixed -left-[9999px] top-0 w-[360px] h-[640px] bg-[#050507] text-white p-6 flex flex-col justify-between rounded-3xl overflow-hidden font-sans border border-white/10" 
+		class="fixed -left-[9999px] top-0 w-[360px] h-[640px] bg-space text-white p-6 flex flex-col justify-between rounded-3xl overflow-hidden font-sans border border-white/10" 
 		style="background: radial-gradient(circle at 50% 50%, rgba(var(--idol-color-rgb), 0.15) 0%, #050507 100%)"
 	>
 		<!-- Stars backdrop effect -->
@@ -752,15 +914,15 @@
 		<!-- Header -->
 		<div class="relative z-10 flex items-center justify-between border-b border-white/10 pb-3">
 			<span class="text-[8px] font-mono tracking-widest text-purple-400 font-bold">K-CHEMISTRY COSMIC PROFILE</span>
-			<span class="text-[8px] font-mono text-white/30 uppercase">✦ PREMIUM</span>
+			<span class="text-[8px] font-mono text-ink-3 uppercase">✦ PREMIUM</span>
 		</div>
 
 		<!-- Body content -->
 		<div class="relative z-10 space-y-4 my-auto">
 			<!-- Header / Score -->
 			<div class="text-center space-y-0.5">
-				<div class="text-[8px] text-white/40 uppercase tracking-widest font-mono">Resonance Score</div>
-				<div class="text-4xl font-black font-mono tracking-tight" style="color: var(--idol-color)">{data.test.score}%</div>
+				<div class="text-[8px] text-ink-3 uppercase tracking-widest font-mono">Resonance Score</div>
+				<div class="text-4xl font-black font-mono tracking-tight" style="color: var(--idol-ink)">{data.test.score}%</div>
 				<div class="text-[10px] font-serif font-bold text-white/95 uppercase tracking-wide">{userName} & {stageName}</div>
 			</div>
 
@@ -799,7 +961,7 @@
 		</div>
 
 		<!-- Footer -->
-		<div class="relative z-10 border-t border-white/5 pt-3 flex items-center justify-between font-mono text-[8px] text-white/30 uppercase">
+		<div class="relative z-10 border-t border-white/5 pt-3 flex items-center justify-between font-mono text-[8px] text-ink-3 uppercase">
 			<span>SECTOR: {idolGroup || 'GLOBAL'}</span>
 			<span class="text-purple-400">K-CHEMISTRY.COM</span>
 		</div>

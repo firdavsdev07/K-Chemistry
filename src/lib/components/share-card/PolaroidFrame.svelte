@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { readableOnDark, readableOnDarkRgb } from '$lib/utils/idol-colors';
 	interface Props {
 		score: number;
 		userName: string;
@@ -24,9 +25,13 @@
 		filterClass,
 		artStyle
 	}: Props = $props();
+
+	// Tashqi idol rasmi yuklanmasa (havola o'lik yoki tarmoq bloklagan)
+	// buzuq rasm belgisi o'rniga pastdagi chiroyli zaxira ko'rinadi.
+	let imgFailed = $state(false);
 </script>
 
-<div class="card polaroid" style="--c:{idolColor};--rgb:{idolColorRgb}">
+<div class="card polaroid" style="--c:{idolColor};--rgb:{idolColorRgb};--c-ink:{readableOnDark(idolColor)};--ink-rgb:{readableOnDarkRgb(idolColor)}">
 	<div class="polaroid-inner">
 		<!-- Duo Polaroid Photo Slots -->
 		<div class="polaroid-double-frame">
@@ -44,15 +49,15 @@
 			
 			<!-- Right Slot: Idol -->
 			<div class="polaroid-slot" style="background: radial-gradient(circle, rgba(var(--rgb), 0.2) 0%, #1e1e24 100%)">
-				{#if idolImageUrl}
-					<img src={idolImageUrl} alt={stageName} class="polaroid-img" />
+				{#if idolImageUrl && !imgFailed}
+					<img src={idolImageUrl} alt={stageName} onerror={() => (imgFailed = true)} class="polaroid-img" />
 				{:else}
 					<div class="polaroid-idol-graphics">
-						<span class="font-bold text-lg block" style="color: var(--c)">{stageName}</span>
-						<span class="text-[8px] text-white/30 tracking-wider block mt-0.5">{idolGroup}</span>
+						<span class="font-bold text-lg block" style="color: var(--c-ink)">{stageName}</span>
+						<span class="text-[8px] text-ink-3 tracking-wider block mt-0.5">{idolGroup}</span>
 					</div>
 				{/if}
-				<div class="polaroid-slot-label" style="color: var(--c)">BIAS</div>
+				<div class="polaroid-slot-label" style="color: var(--c-ink)">BIAS</div>
 			</div>
 
 			<!-- Score Badge overlay -->

@@ -10,15 +10,15 @@
 	<meta name="robots" content="index, follow" />
 </svelte:head>
 
-<div class="min-h-dvh relative text-white bg-[#050507] pb-24">
+<div class="min-h-dvh relative text-white bg-space pb-24">
 	<div class="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
 		<StarField />
 	</div>
 
 	<div class="max-w-3xl mx-auto px-6">
 		<header class="py-8 flex items-center justify-between border-b border-white/5 mb-12">
-			<a href="/" class="text-white/50 hover:text-white transition-colors text-sm">← Home</a>
-			<span class="text-xs font-semibold tracking-[0.2em] text-white/30 uppercase">✦ K-Chemistry</span>
+			<a href="/" class="text-ink-2 hover:text-white transition-colors text-sm">← Home</a>
+			<span class="text-xs font-semibold tracking-[0.2em] text-ink-3 uppercase">✦ K-Chemistry</span>
 		</header>
 
 		<article class="legal">
@@ -166,7 +166,7 @@
 	}
 	.meta {
 		font-size: 0.8rem;
-		color: rgba(255, 255, 255, 0.35);
+		color: rgba(255, 255, 255, 0.55);
 		margin-bottom: 2rem !important;
 	}
 	.footnote {

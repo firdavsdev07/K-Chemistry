@@ -78,10 +78,10 @@
 									
 									<div class="space-y-0.5 font-mono text-[7px]">
 										<p class="text-white font-bold leading-none">VIP TICKET #091FE2</p>
-										<p class="text-white/40 leading-none">PASSENGER: SENA</p>
+										<p class="text-ink-3 leading-none">PASSENGER: SENA</p>
 									</div>
 
-									<div class="w-7 h-7 bg-[#0a0a0f] border border-white/10 rounded p-0.5 flex items-center justify-center">
+									<div class="w-7 h-7 bg-surface-1 border border-white/10 rounded p-0.5 flex items-center justify-center">
 										{#if landingQrCode}
 											<img src={landingQrCode} alt="QR" class="w-full h-full object-contain" />
 										{:else}
@@ -121,9 +121,9 @@
 								<!-- 2. Match Score Synergy Stats -->
 								<div class="w-full bg-black/50 border border-white/10 rounded-xl p-3 backdrop-blur-md space-y-2 text-center">
 									<p class="text-3xl font-black text-pink-400 font-mono tracking-tight animate-pulse">78%</p>
-									<p class="text-[7px] text-white/50 font-mono uppercase tracking-widest leading-none">Synergy Index</p>
+									<p class="text-[7px] text-ink-2 font-mono uppercase tracking-widest leading-none">Synergy Index</p>
 									
-									<div class="space-y-1 text-left text-[8px] font-mono text-white/60">
+									<div class="space-y-1 text-left text-[8px] font-mono text-ink-2">
 										<p>Zodiac Synergy: <span class="text-yellow-400 font-bold">89% Leo & Taurus Match</span></p>
 										<p>MBTI Synergy: <span class="text-purple-400 font-bold">74% VIP Synergy</span></p>
 									</div>
@@ -136,10 +136,10 @@
 									
 									<div class="space-y-0.5 font-mono text-[7px]">
 										<p class="text-white font-bold leading-none">COSMIC PASS #091FE2</p>
-										<p class="text-white/40 leading-none">DESTINATION: LISA</p>
+										<p class="text-ink-3 leading-none">DESTINATION: LISA</p>
 									</div>
 
-									<div class="w-7 h-7 bg-[#0a0a0f] border border-white/10 rounded p-0.5 flex items-center justify-center">
+									<div class="w-7 h-7 bg-surface-1 border border-white/10 rounded p-0.5 flex items-center justify-center">
 										{#if landingQrCode}
 											<img src={landingQrCode} alt="QR" class="w-full h-full object-contain" />
 										{:else}
@@ -180,8 +180,8 @@
 								<div class="flex items-center gap-2 mb-3">
 									<div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-xs font-bold">S</div>
 									<div>
-										<p class="text-[11px] font-bold leading-tight">Sena <span class="text-white/40 text-[9px] font-normal">@sena_kpop</span></p>
-										<p class="text-[8px] text-white/40">Just now</p>
+										<p class="text-[11px] font-bold leading-tight">Sena <span class="text-ink-3 text-[9px] font-normal">@sena_kpop</span></p>
+										<p class="text-[8px] text-ink-3">Just now</p>
 									</div>
 								</div>
 
@@ -202,15 +202,15 @@
 									<div class="flex-1 space-y-1">
 										<div class="flex items-center justify-between border-b border-white/5 pb-1 text-[7px] font-mono text-purple-400">
 											<span>✦ SYNERGY PASS</span>
-											<span class="text-white/40">AST-09</span>
+											<span class="text-ink-3">AST-09</span>
 										</div>
 										<div class="flex justify-between items-center text-[8px] font-mono">
 											<div>
-												<p class="text-white/30 text-[5px]">PASSENGER</p>
+												<p class="text-ink-3 text-[5px]">PASSENGER</p>
 												<p class="font-bold text-white leading-none">SENA</p>
 											</div>
 											<div class="text-right">
-												<p class="text-white/30 text-[5px]">BIAS</p>
+												<p class="text-ink-3 text-[5px]">BIAS</p>
 												<p class="font-bold text-pink-400 leading-none">LISA</p>
 											</div>
 										</div>
@@ -221,7 +221,7 @@
 								</div>
 							</div>
 
-							<div class="flex items-center justify-between text-white/40 pt-3 border-t border-white/5 text-[9px] pb-6">
+							<div class="flex items-center justify-between text-ink-3 pt-3 border-t border-white/5 text-[9px] pb-6">
 								<span class="flex items-center gap-1"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> 12</span>
 								<span class="flex items-center gap-1"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4M3 23l-4-4 4-4M3 19h18M21 5H3"/></svg> 24</span>
 								<span class="flex items-center gap-1"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> 158</span>
@@ -246,7 +246,7 @@
 				<span class="idol-gradient-text" style="--idol-color:#ec4899; --idol-color-rgb:236,72,153">Show off your orbit</span>
 			</h2>
 
-			<p class="text-white/60 text-sm sm:text-base leading-relaxed">
+			<p class="text-ink-2 text-sm sm:text-base leading-relaxed">
 				Every compatibility test result is specifically customized for social media. 
 				Instagram Stories, TikTok or Twitter format holographic Concert Ticket and AI Duo images 
 				can be downloaded as you like and shared with your friends!
@@ -256,19 +256,19 @@
 			<div class="flex flex-wrap gap-3">
 				<button 
 					onclick={() => socialTab = 'instagram'} 
-					class="cursor-pointer px-5 py-3 rounded-xl border text-xs font-bold transition-all duration-300 {socialTab === 'instagram' ? 'bg-gradient-to-r from-pink-500 to-purple-600 border-transparent text-white shadow-lg shadow-pink-500/20 scale-105' : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white'}"
+					class="cursor-pointer px-5 py-3 rounded-xl border text-xs font-bold transition-all duration-300 {socialTab === 'instagram' ? 'bg-gradient-to-r from-pink-500 to-purple-600 border-transparent text-white shadow-lg shadow-pink-500/20 scale-105' : 'bg-white/5 border-white/10 text-ink-2 hover:bg-white/10 hover:text-white'}"
 				>
 					Instagram Story
 				</button>
 				<button 
 					onclick={() => socialTab = 'tiktok'} 
-					class="cursor-pointer px-5 py-3 rounded-xl border text-xs font-bold transition-all duration-300 {socialTab === 'tiktok' ? 'bg-gradient-to-r from-cyan-500 to-slate-900 border-transparent text-white shadow-lg shadow-cyan-500/20 scale-105' : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white'}"
+					class="cursor-pointer px-5 py-3 rounded-xl border text-xs font-bold transition-all duration-300 {socialTab === 'tiktok' ? 'bg-gradient-to-r from-cyan-500 to-slate-900 border-transparent text-white shadow-lg shadow-cyan-500/20 scale-105' : 'bg-white/5 border-white/10 text-ink-2 hover:bg-white/10 hover:text-white'}"
 				>
 					TikTok Video
 				</button>
 				<button 
 					onclick={() => socialTab = 'twitter'} 
-					class="cursor-pointer px-5 py-3 rounded-xl border text-xs font-bold transition-all duration-300 {socialTab === 'twitter' ? 'bg-white/80 border-transparent text-black shadow-lg scale-105' : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white'}"
+					class="cursor-pointer px-5 py-3 rounded-xl border text-xs font-bold transition-all duration-300 {socialTab === 'twitter' ? 'bg-white/80 border-transparent text-black shadow-lg scale-105' : 'bg-white/5 border-white/10 text-ink-2 hover:bg-white/10 hover:text-white'}"
 				>
 					Twitter/X Post
 				</button>
@@ -297,44 +297,44 @@
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" class="animate-pulse"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
 								<span class="text-white text-[9px] font-mono font-black tracking-widest">K-CHEMISTRY SYNERGY PASS</span>
 							</div>
-							<span class="text-[8px] font-mono px-2 py-0.5 rounded bg-white/5 border border-white/15 text-white/50 tracking-wider">CONCERT TICKET</span>
+							<span class="text-[8px] font-mono px-2 py-0.5 rounded bg-white/5 border border-white/15 text-ink-2 tracking-wider">CONCERT TICKET</span>
 						</div>
 
 						<!-- Details grid -->
 						<div class="grid grid-cols-2 gap-y-3 gap-x-2 my-2 text-left">
 							<div class="space-y-0.5">
-								<span class="text-[7px] font-bold uppercase tracking-widest text-white/30 font-mono">PASSENGER NAME</span>
+								<span class="text-[7px] font-bold uppercase tracking-widest text-ink-3 font-mono">PASSENGER NAME</span>
 								<p class="text-xs font-black text-white font-mono truncate">SENA</p>
 							</div>
 
 							<div class="space-y-0.5 text-right">
-								<span class="text-[7px] font-bold uppercase tracking-widest text-white/30 font-mono">ACCESS ORBIT</span>
+								<span class="text-[7px] font-bold uppercase tracking-widest text-ink-3 font-mono">ACCESS ORBIT</span>
 								<p class="text-xs font-black font-mono truncate text-purple-400">LISA</p>
 							</div>
 
 							<div class="space-y-0.5">
-								<span class="text-[7px] font-bold uppercase tracking-widest text-white/30 font-mono">SECTOR ZONING</span>
+								<span class="text-[7px] font-bold uppercase tracking-widest text-ink-3 font-mono">SECTOR ZONING</span>
 								<p class="text-[9px] font-black text-white font-mono uppercase tracking-wider">BLACKPINK ZONE</p>
 							</div>
 
 							<div class="space-y-0.5 text-right">
-								<span class="text-[7px] font-bold uppercase tracking-widest text-white/30 font-mono">CALIBRATION DATE</span>
+								<span class="text-[7px] font-bold uppercase tracking-widest text-ink-3 font-mono">CALIBRATION DATE</span>
 								<p class="text-[9px] font-black text-white font-mono">JUL 18, 2026</p>
 							</div>
 						</div>
 
 						<!-- Ticket details footer -->
-						<div class="grid grid-cols-3 gap-2 text-[8px] font-mono text-white/40 uppercase pt-3 border-t border-white/5 text-left">
+						<div class="grid grid-cols-3 gap-2 text-[8px] font-mono text-ink-3 uppercase pt-3 border-t border-white/5 text-left">
 							<div>
-								<span class="block text-[6px] text-white/20 font-bold">SEAT</span>
+								<span class="block text-[6px] text-ink-4 font-bold">SEAT</span>
 								<span class="text-white font-bold">11F</span>
 							</div>
 							<div>
-								<span class="block text-[6px] text-white/20 font-bold">CLASS</span>
+								<span class="block text-[6px] text-ink-4 font-bold">CLASS</span>
 								<span class="text-purple-400 font-bold">VIP SYNERGY</span>
 							</div>
 							<div>
-								<span class="block text-[6px] text-white/20 font-bold">RESONANCE</span>
+								<span class="block text-[6px] text-ink-4 font-bold">RESONANCE</span>
 								<span class="text-pink-400 font-bold">78% MATCH</span>
 							</div>
 						</div>
@@ -348,12 +348,12 @@
 					<!-- TICKET STUB PORTION -->
 					<div class="flex-[0_0_28%] p-5 flex flex-col justify-between items-center text-center relative z-10 bg-white/[0.01]" style="transform: translateZ(30px)">
 						<div class="space-y-0.5">
-							<span class="text-[7px] font-mono text-white/25 uppercase tracking-widest">SCAN TO VERIFY</span>
+							<span class="text-[7px] font-mono text-ink-4 uppercase tracking-widest">SCAN TO VERIFY</span>
 							<p class="text-[9px] font-mono font-bold text-white">STAGE TICKET</p>
 						</div>
 
 						<!-- Colored QR Code Image generated locally matching Purple -->
-						<div class="w-16 h-16 bg-[#0a0a0f] border border-white/10 rounded-xl p-1 flex items-center justify-center overflow-hidden shadow-inner my-2">
+						<div class="w-16 h-16 bg-surface-1 border border-white/10 rounded-xl p-1 flex items-center justify-center overflow-hidden shadow-inner my-2">
 							{#if landingQrCode}
 								<img 
 									src={landingQrCode} 
@@ -365,7 +365,7 @@
 							{/if}
 						</div>
 
-						<div class="text-[7px] font-mono text-white/30 uppercase tracking-wider">
+						<div class="text-[7px] font-mono text-ink-3 uppercase tracking-wider">
 							#F1091FE2
 						</div>
 					</div>

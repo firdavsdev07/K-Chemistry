@@ -14,7 +14,7 @@
 
 <div class="grid grid-cols-2 gap-x-6 gap-y-3.5 w-full text-xs">
 	<div class="space-y-1">
-		<div class="flex items-center justify-between text-white/50">
+		<div class="flex items-center justify-between text-ink-2">
 			<span>Zodiac Alignment</span>
 			<span class="font-bold font-mono" style="color: #a855f7">{subScores.zodiac}%</span>
 		</div>
@@ -23,7 +23,7 @@
 		</div>
 	</div>
 	<div class="space-y-1">
-		<div class="flex items-center justify-between text-white/50">
+		<div class="flex items-center justify-between text-ink-2">
 			<span>MBTI Synergy</span>
 			<span class="font-bold font-mono" style="color: #ec4899">{subScores.mbti}%</span>
 		</div>
@@ -32,7 +32,7 @@
 		</div>
 	</div>
 	<div class="space-y-1">
-		<div class="flex items-center justify-between text-white/50">
+		<div class="flex items-center justify-between text-ink-2">
 			<span>Passion Resonance</span>
 			<span class="font-bold font-mono" style="color: #f59e0b">{subScores.passions}%</span>
 		</div>
@@ -41,7 +41,7 @@
 		</div>
 	</div>
 	<div class="space-y-1">
-		<div class="flex items-center justify-between text-white/50">
+		<div class="flex items-center justify-between text-ink-2">
 			<span>Aversion Sync</span>
 			<span class="font-bold font-mono" style="color: #14b8a6">{subScores.aversions}%</span>
 		</div>
@@ -50,7 +50,7 @@
 		</div>
 	</div>
 	<div class="col-span-2 space-y-1 pt-1">
-		<div class="flex items-center justify-between text-white/50">
+		<div class="flex items-center justify-between text-ink-2">
 			<span>Total Energy Index</span>
 			<span class="font-bold font-mono" style="color: #3b82f6">{subScores.energy}%</span>
 		</div>

@@ -29,7 +29,7 @@
 			<TestForm idols={data.idols} />
 			
 			<div class="text-left mt-8 max-w-xl">
-				<a href="/" class="cursor-pointer inline-flex items-center gap-2 text-white/40 hover:text-white transition-colors text-sm font-medium">
+				<a href="/" class="cursor-pointer inline-flex items-center gap-2 text-ink-3 hover:text-white transition-colors text-sm font-medium">
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
 						<path d="M19 12H5M12 19l-7-7 7-7"/>
 					</svg>

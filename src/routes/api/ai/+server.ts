@@ -84,7 +84,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 			idolKeywords: idol.keywords || []
 		});
 	} catch (e) {
-		// Groq butunlay javob bermasa foydalanuvchi aniq xabar oladi, biz esa
+		// Matnli AI butunlay javob bermasa foydalanuvchi aniq xabar oladi, biz esa
 		// Telegram orqali darhol bilamiz (avval xato jimgina 500 bo'lardi).
 		await alertError('api/ai', e, { idolId, userId: user?.id ?? 'anon' });
 		throw error(503, 'The stars are busy right now. Please try again in a moment.');

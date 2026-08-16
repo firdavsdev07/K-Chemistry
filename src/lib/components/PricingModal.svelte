@@ -30,7 +30,7 @@
 		<!-- Close button -->
 		<button 
 			onclick={onclose} 
-			class="absolute top-2 right-2 p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/5 transition-all cursor-pointer z-30"
+			class="absolute top-2 right-2 p-1.5 rounded-lg text-ink-3 hover:text-white hover:bg-white/5 transition-all cursor-pointer z-30"
 			aria-label="Close modal"
 		>
 			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -40,7 +40,7 @@
 
 		<div class="text-center mb-6 mt-2">
 			<h2 class="text-xl md:text-2xl font-['Playfair_Display'] font-bold text-white mb-2">Choose Your Cosmic Path</h2>
-			<p class="text-white/40 text-xs max-w-sm mx-auto leading-relaxed">Unlock the full power of K-Chemistry to get deeper insights and generate AI studio photos with your bias.</p>
+			<p class="text-ink-3 text-xs max-w-sm mx-auto leading-relaxed">Unlock the full power of K-Chemistry to get deeper insights and generate AI studio photos with your bias.</p>
 		</div>
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -48,58 +48,58 @@
 			<div class="rounded-2xl bg-white/[0.02] border border-white/5 p-5 relative flex flex-col justify-between">
 				<div>
 					<div class="mb-4">
-						<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/5 text-white/40 text-[9px] font-bold tracking-widest uppercase mb-2">
+						<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/5 text-ink-3 text-[9px] font-bold tracking-widest uppercase mb-2">
 							Free
 						</div>
 						<h3 class="text-lg font-bold text-white mb-1">Starlight</h3>
 						<div class="flex items-baseline gap-1">
 							<span class="text-2xl font-bold text-white">$0</span>
-							<span class="text-white/40 text-xs">/ forever</span>
+							<span class="text-ink-3 text-xs">/ forever</span>
 						</div>
 						<p class="text-white/45 text-[10px] mt-1.5">Basic access to check your compatibility.</p>
 					</div>
 
 					<div class="space-y-2 mb-6 pt-2 border-t border-white/5">
 						<div class="flex items-start gap-2.5">
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-white/30 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
-							<span class="text-xs text-white/60">Basic Chemistry Match Score</span>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-ink-3 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
+							<span class="text-xs text-ink-2">Basic Chemistry Match Score</span>
 						</div>
 						<div class="flex items-start gap-2.5">
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-white/30 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
-							<span class="text-xs text-white/60">3 General Analysis Readings</span>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-ink-3 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
+							<span class="text-xs text-ink-2">3 General Analysis Readings</span>
 						</div>
 						<div class="flex items-start gap-2.5">
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-white/30 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
-							<span class="text-xs text-white/60">Shareable Result Cards</span>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-ink-3 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
+							<span class="text-xs text-ink-2">Shareable Result Cards</span>
 						</div>
 						<div class="flex items-start gap-2.5">
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-white/30 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
-							<span class="text-xs text-white/60">Standard Profile Dashboard</span>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-ink-3 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
+							<span class="text-xs text-ink-2">Standard Profile Dashboard</span>
 						</div>
 						
 						<!-- Unavailable Features -->
 						<div class="flex items-start gap-2.5 pt-2 border-t border-white/5 opacity-50">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-red-500/40 shrink-0 mt-0.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-							<span class="text-xs text-white/30">AI Duo Photo Studio Generation</span>
+							<span class="text-xs text-ink-3">AI Duo Photo Studio Generation</span>
 						</div>
 						<div class="flex items-start gap-2.5 opacity-50">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-red-500/40 shrink-0 mt-0.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-							<span class="text-xs text-white/30">Deep "How They See You" Insight</span>
+							<span class="text-xs text-ink-3">Deep "How They See You" Insight</span>
 						</div>
 						<div class="flex items-start gap-2.5 opacity-50">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-red-500/40 shrink-0 mt-0.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-							<span class="text-xs text-white/30">Personal Letter from Idol</span>
+							<span class="text-xs text-ink-3">Personal Letter from Idol</span>
 						</div>
 					</div>
 				</div>
 
-				<button onclick={onclose} class="cursor-pointer w-full py-2.5 rounded-xl border border-white/10 text-white/50 font-bold text-xs hover:bg-white/5 transition-colors">
+				<button onclick={onclose} class="cursor-pointer w-full py-2.5 rounded-xl border border-white/10 text-ink-2 font-bold text-xs hover:bg-white/5 transition-colors">
 					Current Plan
 				</button>
 			</div>
 
 			<!-- Premium Tier -->
-			<div class="rounded-2xl bg-gradient-to-b from-[#1a103c] to-[#0a0a0f] border border-purple-500/30 p-5 relative flex flex-col justify-between shadow-[0_0_30px_rgba(168,85,247,0.15)] overflow-hidden">
+			<div class="rounded-2xl bg-gradient-to-b from-[#1a103c] to-surface-1 border border-purple-500/30 p-5 relative flex flex-col justify-between shadow-[0_0_30px_rgba(168,85,247,0.15)] overflow-hidden">
 				<div class="absolute -top-20 -right-20 w-36 h-36 bg-purple-500/20 blur-[40px] rounded-full pointer-events-none"></div>
 				<div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10 pointer-events-none"></div>
 				
@@ -112,7 +112,7 @@
 						<h3 class="text-lg font-bold text-white mb-1">Cosmic</h3>
 						<div class="flex items-baseline gap-1">
 							<span class="text-2xl font-bold text-white">${cosmic.price}</span>
-							<span class="text-white/50 text-xs">/ month</span>
+							<span class="text-ink-2 text-xs">/ month</span>
 						</div>
 						<p class="text-purple-200/50 text-[10px] mt-1.5">Billed monthly. Your coins refresh every cycle — cancel anytime.</p>
 					</div>
@@ -150,7 +150,7 @@
 						Upgrade to Cosmic
 					</button>
 					
-					<a href="/pricing" onclick={onclose} class="text-[9px] text-white/40 hover:text-white mt-3 text-center block underline transition-colors">
+					<a href="/pricing" onclick={onclose} class="text-[9px] text-ink-3 hover:text-white mt-3 text-center block underline transition-colors">
 						View all membership tiers (Pro Fan & VIP Galaxy)
 					</a>
 				</div>

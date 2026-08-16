@@ -1,4 +1,4 @@
-import { groqJSON } from './client';
+import { aiJSON } from './client';
 
 export interface ResearchedIdol {
 	found: true;
@@ -18,12 +18,10 @@ type ResearchResult = ResearchedIdol | { found: false };
  *  gets cached in the `idols` table by the caller, so this never re-runs for the
  *  same name.
  *
- *  Note: this was originally built on Groq's web-search `compound`/`compound-mini`
- *  systems, but both throw a 413 "request_too_large" here regardless of prompt
- *  size — their internal search-result injection appears to blow past some
- *  request-size ceiling for well-known queries. Using a plain trained-knowledge
- *  model instead: for public K-pop idols (our actual use case) that knowledge is
- *  stable and well-documented, so it's no less accurate and far more reliable. */
+ *  Note: no web-search tool is used here — the model answers from trained
+ *  knowledge. For public K-pop idols (our actual use case) that knowledge is
+ *  stable and well-documented, so it's no less accurate and far more reliable
+ *  than a search-augmented call. */
 export async function researchIdol(query: string): Promise<ResearchedIdol | null> {
 	const prompt = `You are a K-pop knowledge assistant. Someone searched for a K-pop idol named "${query}" who is not yet in our database.
 
@@ -45,8 +43,7 @@ If confirmed, respond with ONLY this JSON and nothing else (no explanation, no m
   "keywords": ["<5 lowercase personality/aesthetic keywords>"]
 }`;
 
-	const result = await groqJSON<ResearchResult>({
-		model: 'llama-3.3-70b-versatile',
+	const result = await aiJSON<ResearchResult>({
 		prompt,
 		maxTokens: 500
 	});

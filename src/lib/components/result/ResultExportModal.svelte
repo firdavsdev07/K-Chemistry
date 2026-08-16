@@ -31,14 +31,14 @@
 </script>
 
 {#if showExportModal}
-	<div class="fixed inset-0 z-50 bg-[#050507]/80 backdrop-blur-md flex items-center justify-center p-4" transition:fade={{ duration: 200 }}>
-		<div class="bg-[#0a0a0f] border border-white/10 rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl relative p-6 md:p-8 space-y-6 text-left">
+	<div class="fixed inset-0 z-50 bg-space/80 backdrop-blur-md flex items-center justify-center p-4" transition:fade={{ duration: 200 }}>
+		<div class="bg-surface-1 border border-white/10 rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl relative p-6 md:p-8 space-y-6 text-left">
 			<div class="space-y-1">
 				<h3 class="text-xl font-bold font-serif text-white flex items-center gap-2">
 					<span>Export & Share Studio</span>
 					<span class="text-xs px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-300 font-mono">v1.2</span>
 				</h3>
-				<p class="text-xs text-white/50">Select the assets you want to download or share directly to your stories.</p>
+				<p class="text-xs text-ink-2">Select the assets you want to download or share directly to your stories.</p>
 			</div>
 
 			<div class="space-y-3">
@@ -46,7 +46,7 @@
 					<input type="checkbox" bind:checked={exportCard} class="w-4 h-4 rounded border-white/10 text-purple-600 focus:ring-0 focus:ring-offset-0 bg-black/40" />
 					<div class="space-y-0.5">
 						<span class="block text-xs font-bold text-white uppercase tracking-wider font-mono">✦ Cosmic Match Card</span>
-						<span class="block text-[10px] text-white/40">The 3:4 holographic compatibility card</span>
+						<span class="block text-[10px] text-ink-3">The 3:4 holographic compatibility card</span>
 					</div>
 				</label>
 
@@ -54,7 +54,7 @@
 					<input type="checkbox" bind:checked={exportTicket} class="w-4 h-4 rounded border-white/10 text-purple-600 focus:ring-0 focus:ring-offset-0 bg-black/40" />
 					<div class="space-y-0.5">
 						<span class="block text-xs font-bold text-white uppercase tracking-wider font-mono">✦ Stellar Concert Ticket</span>
-						<span class="block text-[10px] text-white/40">Your official souvenir VIP Synergy Ticket</span>
+						<span class="block text-[10px] text-ink-3">Your official souvenir VIP Synergy Ticket</span>
 					</div>
 				</label>
 
@@ -66,7 +66,7 @@
 								✦ Cosmic Story Card
 								<span class="text-[7px] px-1.5 py-0.5 rounded bg-pink-500/10 border border-pink-500/20 text-pink-400 font-bold uppercase tracking-widest font-mono">9:16 Story</span>
 							</span>
-							<span class="block text-[10px] text-white/40">Your premium readings rendered as a Story Card</span>
+							<span class="block text-[10px] text-ink-3">Your premium readings rendered as a Story Card</span>
 						</div>
 					</label>
 				{:else}
@@ -75,13 +75,13 @@
 						class="cursor-pointer flex items-center gap-4 p-4 rounded-2xl bg-white/[0.01] hover:bg-white/[0.02] border border-white/5 border-dashed transition-all select-none opacity-60"
 						role="presentation"
 					>
-						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-white/30"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-ink-3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
 						<div class="space-y-0.5">
-							<span class="block text-xs font-bold text-white/50 uppercase tracking-wider font-mono flex items-center gap-1.5">
+							<span class="block text-xs font-bold text-ink-2 uppercase tracking-wider font-mono flex items-center gap-1.5">
 								✦ Cosmic Story Card (Locked)
-								<span class="text-[7px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-white/30 font-bold uppercase tracking-widest font-mono">Premium</span>
+								<span class="text-[7px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-ink-3 font-bold uppercase tracking-widest font-mono">Premium</span>
 							</span>
-							<span class="block text-[10px] text-white/30">Unlock Premium Cosmic Profile to share this vertical card</span>
+							<span class="block text-[10px] text-ink-3">Unlock Premium Cosmic Profile to share this vertical card</span>
 						</div>
 					</div>
 				{/if}

@@ -15,7 +15,7 @@
 	<!-- Analytics Summary Cards -->
 	<div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
 		<!-- Card -->
-		<div class="bg-[#0b0b14]/40 border border-white/5 rounded-2xl p-6 relative overflow-hidden group hover:border-white/10 transition-all duration-300">
+		<div class="bg-surface-1/40 border border-white/5 rounded-2xl p-6 relative overflow-hidden group hover:border-white/10 transition-all duration-300">
 			<div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-purple-500/5 blur-xl group-hover:bg-purple-500/10 transition-all pointer-events-none"></div>
 			<span class="text-[10px] text-slate-400 uppercase tracking-widest font-mono font-bold block mb-1">Total Users</span>
 			<h3 class="text-4xl font-extrabold tracking-tight font-mono">{totalUsers}</h3>
@@ -23,7 +23,7 @@
 		</div>
 
 		<!-- Card -->
-		<div class="bg-[#0b0b14]/40 border border-white/5 rounded-2xl p-6 relative overflow-hidden group hover:border-purple-500/10 transition-all duration-300">
+		<div class="bg-surface-1/40 border border-white/5 rounded-2xl p-6 relative overflow-hidden group hover:border-purple-500/10 transition-all duration-300">
 			<div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-purple-600/5 blur-xl group-hover:bg-purple-600/15 transition-all pointer-events-none"></div>
 			<span class="text-[10px] text-purple-400 uppercase tracking-widest font-mono font-bold block mb-1">Active Premium</span>
 			<h3 class="text-4xl font-extrabold tracking-tight font-mono text-purple-400">{totalPremium}</h3>
@@ -31,7 +31,7 @@
 		</div>
 
 		<!-- Card -->
-		<div class="bg-[#0b0b14]/40 border border-white/5 rounded-2xl p-6 relative overflow-hidden group hover:border-emerald-500/10 transition-all duration-300">
+		<div class="bg-surface-1/40 border border-white/5 rounded-2xl p-6 relative overflow-hidden group hover:border-emerald-500/10 transition-all duration-300">
 			<div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-emerald-600/5 blur-xl group-hover:bg-emerald-600/15 transition-all pointer-events-none"></div>
 			<span class="text-[10px] text-emerald-400 uppercase tracking-widest font-mono font-bold block mb-1">Gross Sales</span>
 			<h3 class="text-4xl font-extrabold tracking-tight font-mono text-emerald-400">${totalRevenue.toFixed(2)}</h3>

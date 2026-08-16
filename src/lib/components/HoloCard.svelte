@@ -96,7 +96,7 @@
 			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255, 255, 255, 0.15)" stroke-width="2" class="animate-bounce">
 				<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
 			</svg>
-			<span class="text-[8px] text-white/20 mt-3 font-semibold uppercase tracking-wider">Loading...</span>
+			<span class="text-[8px] text-ink-4 mt-3 font-semibold uppercase tracking-wider">Loading...</span>
 		</div>
 	{/if}
 
@@ -112,7 +112,7 @@
 	<!-- Bottom Action Bar (frosted glass layout) -->
 	{#if isImageLoaded}
 		<div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 via-black/60 to-transparent translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-between gap-3 z-20">
-			<span class="text-[9px] text-white/50 font-medium">{date}</span>
+			<span class="text-[9px] text-ink-2 font-medium">{date}</span>
 			<div class="flex items-center gap-1.5">
 				<button 
 					onclick={onDownload}

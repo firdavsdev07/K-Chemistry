@@ -93,7 +93,9 @@
 					pairIdx = (pairIdx + 1) % pairs.length;
 				}
 				visible = true;
-			}, 420);
+				// 420ms → 240ms: bu oraliqda sarlavha ko'rinmaydi, ya'ni u qancha
+				// uzun bo'lsa hero shuncha uzoq "bo'sh" turadi.
+			}, 240);
 		}, 5500);
 
 		const onScroll = () => { scrollY = window.scrollY; };
@@ -163,11 +165,11 @@
 		</a>
 		<div>
 			{#if user}
-				<a href="/dashboard" class="cursor-pointer text-xs font-bold px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-white transition-colors">
+				<a href="/dashboard" class="cursor-pointer text-[13px] font-bold px-5 min-h-[40px] inline-flex items-center rounded-full bg-white/5 border border-line-strong hover:bg-white/10 text-white transition-colors">
 					Dashboard
 				</a>
 			{:else}
-				<a href="/auth" class="cursor-pointer text-xs font-bold px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors">
+				<a href="/auth" class="cursor-pointer text-[13px] font-bold px-5 min-h-[40px] inline-flex items-center rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors">
 					Sign In
 				</a>
 			{/if}
@@ -189,13 +191,13 @@
 	<BottomCta {startTest} />
 
 	<!-- Footer -->
-	<footer class="py-8 text-center border-t border-white/5 relative z-10">
-		<nav class="flex items-center justify-center gap-4 mb-3 text-[11px]">
-			<a href="/privacy" class="text-white/35 hover:text-white/70 transition-colors">Privacy Policy</a>
-			<span class="text-white/15">·</span>
-			<a href="/terms" class="text-white/35 hover:text-white/70 transition-colors">Terms of Service</a>
+	<footer class="py-10 text-center border-t border-line relative z-10 px-6">
+		<nav class="flex items-center justify-center gap-4 mb-3 text-[13px]" aria-label="Legal">
+			<a href="/privacy" class="text-ink-3 hover:text-white transition-colors py-1">Privacy Policy</a>
+			<span class="text-white/15" aria-hidden="true">·</span>
+			<a href="/terms" class="text-ink-3 hover:text-white transition-colors py-1">Terms of Service</a>
 		</nav>
-		<p class="text-white/20 text-[10px] tracking-wide max-w-md mx-auto leading-relaxed">
+		<p class="text-ink-4 text-xs tracking-wide max-w-md mx-auto leading-relaxed">
 			K-Chemistry · For entertainment purposes only. Not affiliated with or endorsed by any
 			artist, group, or agency.
 		</p>

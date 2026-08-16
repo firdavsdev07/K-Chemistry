@@ -72,7 +72,7 @@
 					<span class="text-purple-400">K</span><span class="text-white/90">-Chemistry</span>
 				</span>
 			</div>
-			<p class="text-[10px] text-white/30 tracking-widest uppercase font-mono">Cosmic Compatibility & AI Studio</p>
+			<p class="text-[10px] text-ink-3 tracking-widest uppercase font-mono">Cosmic Compatibility & AI Studio</p>
 		</div>
 
 		<!-- Status Info -->
@@ -85,7 +85,7 @@
 				</div>
 				<div class="space-y-1">
 					<h3 class="text-lg font-semibold text-white">Connecting Orbit...</h3>
-					<p class="text-xs text-white/50 max-w-xs mx-auto leading-relaxed">
+					<p class="text-xs text-ink-2 max-w-xs mx-auto leading-relaxed">
 						Redirecting you to Google Sign-In. Please wait a moment.
 					</p>
 				</div>
@@ -97,7 +97,7 @@
 				</div>
 				<div class="space-y-1">
 					<h3 class="text-lg font-semibold text-white">Sign In Required</h3>
-					<p class="text-xs text-white/50 max-w-xs mx-auto leading-relaxed">
+					<p class="text-xs text-ink-2 max-w-xs mx-auto leading-relaxed">
 						Click the button below to continue with Google and secure your orbit.
 					</p>
 				</div>

@@ -55,8 +55,76 @@ export function getStageName(name: string, groupName: string | null): string {
 	return base.split('(')[0].trim();
 }
 
+/**
+ * Idol rangining QORONG'I FONDA O'QILADIGAN varianti.
+ *
+ * NEGA: idol ranglari haqiqiy guruh/a'zo ranglaridan olingan va ularning bir
+ * qismi juda to'q — masalan BTS RM `#1e3a8a` (to'q ko'k), Suga `#4b5563`
+ * (to'q kulrang). `#050507` fonda bunday rang matn sifatida deyarli
+ * ko'rinmaydi: natija sahifasidagi ball raqami va idol ismi o'qilmay qolardi,
+ * ya'ni "imzo energiya" g'oyasi aynan shu idollarda ishlamasdi.
+ *
+ * Yechim — OHANGNI SAQLAB yorqinlikni ko'tarish: hue va to'yinganlik o'zgarmaydi
+ * (ya'ni idol o'ziga xosligi qoladi), faqat yorug'lik minimal darajaga
+ * ko'tariladi. Kam to'yingan ranglar (Suga kulrangi) ataylab to'yintirilmaydi —
+ * aks holda u boshqa idolga aylanib qolardi.
+ */
+export function readableOnDark(hex: string, minLightness = 0.62): string {
+	const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+	if (!m) return hex;
+
+	const int = parseInt(m[1], 16);
+	const r = ((int >> 16) & 255) / 255;
+	const g = ((int >> 8) & 255) / 255;
+	const b = (int & 255) / 255;
+
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	const l = (max + min) / 2;
+	if (l >= minLightness) return hex;
+
+	const d = max - min;
+	let h = 0;
+	if (d !== 0) {
+		if (max === r) h = ((g - b) / d) % 6;
+		else if (max === g) h = (b - r) / d + 2;
+		else h = (r - g) / d + 4;
+		h *= 60;
+		if (h < 0) h += 360;
+	}
+	const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+
+	// HSL → RGB
+	const c = (1 - Math.abs(2 * minLightness - 1)) * s;
+	const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+	const mm = minLightness - c / 2;
+	const [r1, g1, b1] =
+		h < 60 ? [c, x, 0] :
+		h < 120 ? [x, c, 0] :
+		h < 180 ? [0, c, x] :
+		h < 240 ? [0, x, c] :
+		h < 300 ? [x, 0, c] : [c, 0, x];
+
+	const to = (v: number) =>
+		Math.round((v + mm) * 255).toString(16).padStart(2, '0');
+	return `#${to(r1)}${to(g1)}${to(b1)}`;
+}
+
+/** `readableOnDark` natijasining "R,G,B" ko'rinishi (rgba() uchun). */
+export function readableOnDarkRgb(hex: string, minLightness = 0.62): string {
+	const out = readableOnDark(hex, minLightness);
+	const m = /^#([0-9a-f]{6})$/i.exec(out);
+	if (!m) return '168,85,247';
+	const int = parseInt(m[1], 16);
+	return `${(int >> 16) & 255},${(int >> 8) & 255},${int & 255}`;
+}
+
 export function applyIdolColor(color: string, rgb: string): void {
 	if (typeof document === 'undefined') return;
-	document.documentElement.style.setProperty('--idol-color', color);
-	document.documentElement.style.setProperty('--idol-color-rgb', rgb);
+	const root = document.documentElement.style;
+	root.setProperty('--idol-color', color);
+	root.setProperty('--idol-color-rgb', rgb);
+	// Matn va ingichka chiziqlar uchun — fon/porlash esa asl rangda qoladi.
+	root.setProperty('--idol-ink', readableOnDark(color));
+	root.setProperty('--idol-ink-rgb', readableOnDarkRgb(color));
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { readableOnDark, readableOnDarkRgb } from '$lib/utils/idol-colors';
 	interface Props {
 		score: number;
 		scoreLabel: string;
@@ -26,9 +27,13 @@
 		idolImageUrl,
 		filterClass
 	}: Props = $props();
+
+	// Tashqi idol rasmi yuklanmasa (havola o'lik yoki tarmoq bloklagan)
+	// buzuq rasm belgisi o'rniga pastdagi chiroyli zaxira ko'rinadi.
+	let imgFailed = $state(false);
 </script>
 
-<div class="card seal" style="--c:{idolColor};--rgb:{idolColorRgb}">
+<div class="card seal" style="--c:{idolColor};--rgb:{idolColorRgb};--c-ink:{readableOnDark(idolColor)};--ink-rgb:{readableOnDarkRgb(idolColor)}">
 	<div class="card-burst" aria-hidden="true"></div>
 	<div class="seal-glow" aria-hidden="true"></div>
 	<div class="seal-inner-border" aria-hidden="true"></div>
@@ -76,8 +81,8 @@
 				</div>
 				<!-- Idol Avatar (Stylized Representation) -->
 				<div class="avatar-ring idol-avatar" style="border-color: var(--c); background: rgba(var(--rgb), 0.2)">
-					{#if idolImageUrl}
-						<img src={idolImageUrl} alt={stageName} />
+					{#if idolImageUrl && !imgFailed}
+						<img src={idolImageUrl} alt={stageName} onerror={() => (imgFailed = true)} />
 					{:else}
 						<div class="idol-avatar-placeholder">
 							<span>{stageName[0]}</span>
@@ -179,7 +184,9 @@
 		font-weight: 800;
 		font-size: 2.8rem;
 		line-height: 1;
-		background: linear-gradient(135deg, var(--c) 0%, rgba(var(--rgb),0.65) 100%);
+		/* Matn — o'qiladigan variantda. To'q idol ranglarida (RM #1e3a8a,
+		   Suga #4b5563) ball raqami qora fonda deyarli ko'rinmasdi. */
+		background: linear-gradient(135deg, var(--c-ink) 0%, rgba(var(--ink-rgb),0.7) 100%);
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
 		background-clip: text;
@@ -188,7 +195,7 @@
 		font-family: 'Fredoka', sans-serif;
 		font-size: 1.1rem;
 		font-weight: 800;
-		color: var(--c);
+		color: var(--c-ink);
 		margin-top: -4px;
 	}
 	.seal-score-label {
@@ -225,8 +232,8 @@
 	.seal-idol {
 		font-size: 1.2rem;
 		font-weight: 800;
-		color: var(--c);
-		text-shadow: 0 0 20px rgba(var(--rgb),0.4);
+		color: var(--c-ink);
+		text-shadow: 0 0 20px rgba(var(--ink-rgb),0.4);
 	}
 	.seal-group {
 		font-size: 8px;

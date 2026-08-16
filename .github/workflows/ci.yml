@@ -22,13 +22,17 @@ jobs:
       PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       PUBLIC_APP_URL: http://localhost:5173
       SUPABASE_SERVICE_KEY: ci-placeholder
-      GROQ_API_KEY: ci-placeholder
-      GROQ_API_KEYS: ci-placeholder
+      AZURE_OPENAI_API_KEY: ci-placeholder
+      AZURE_OPENAI_ENDPOINT: https://example.openai.azure.com/
+      AZURE_OPENAI_DEPLOYMENT_NAME: gpt-4o
+      AZURE_OPENAI_API_VERSION: 2024-12-01-preview
       REPLICATE_API_KEY: ci-placeholder
       LEMON_SQUEEZY_API_KEY: your_lemon_squeezy_api_key
       LEMON_SQUEEZY_WEBHOOK_SECRET: ci-placeholder
       LEMON_SQUEEZY_STORE_ID: ci-placeholder
-      LEMON_SQUEEZY_VARIANT_ID: ci-placeholder
+      LEMON_SQUEEZY_VARIANT_COSMIC: ci-placeholder
+      LEMON_SQUEEZY_VARIANT_SUPERNOVA: ci-placeholder
+      LEMON_SQUEEZY_VARIANT_GALAXY: ci-placeholder
       RESEND_API_KEY: ci-placeholder
       TELEGRAM_BOT_TOKEN: ''
       TELEGRAM_CHAT_ID: ''
@@ -65,9 +69,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      # P0-5: haqiqiy Groq kalitlari .env.example (tracked fayl) orqali
-      # repoga tushib ketgan edi. Bu qadam shunga o'xshash holatni qaytadan
-      # sodir bo'lishidan to'sadi.
+      # P0-5: haqiqiy API kalitlari .env.example (tracked fayl) orqali repoga
+      # tushib ketgan edi. Bu qadam shunga o'xshash holatni qaytadan sodir
+      # bo'lishidan to'sadi.
       - name: Scan for committed secrets
         uses: gitleaks/gitleaks-action@v2
         env:

@@ -7,7 +7,7 @@
 		<!-- Eyebrow -->
 		<div class="flex items-center gap-5 mb-12 sm:mb-16">
 			<div class="flex-1 h-px bg-gradient-to-r from-transparent to-purple-500/30"></div>
-			<p class="text-white/20 text-[9px] uppercase tracking-[0.32em] whitespace-nowrap">The universe doesn't make mistakes</p>
+			<p class="text-ink-4 text-[9px] uppercase tracking-[0.32em] whitespace-nowrap">The universe doesn't make mistakes</p>
 			<div class="flex-1 h-px bg-gradient-to-l from-transparent to-purple-500/30"></div>
 		</div>
 

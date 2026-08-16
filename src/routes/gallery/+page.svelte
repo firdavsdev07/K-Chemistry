@@ -121,7 +121,7 @@
 	<div class="w-full max-w-6xl mx-auto px-6 pt-8 pb-6 border-b border-white/5 flex items-center justify-between">
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-white font-['Playfair_Display']">Cosmic Gallery</h1>
-			<p class="text-white/40 text-xs mt-0.5">Your collection — and what the fandom is sharing.</p>
+			<p class="text-ink-3 text-xs mt-0.5">Your collection — and what the fandom is sharing.</p>
 		</div>
 		<a href="/studio" class="cursor-pointer px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl transition-colors shadow-[0_0_15px_rgba(168,85,247,0.3)]">
 			+ Generate New Card
@@ -132,13 +132,13 @@
 	<div class="w-full max-w-6xl mx-auto px-6 pt-6 flex items-center gap-1">
 		<button
 			onclick={() => (tab = 'mine')}
-			class="cursor-pointer px-4 py-2 rounded-lg text-xs font-bold transition-all {tab === 'mine' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/70'}"
+			class="cursor-pointer px-4 py-2 rounded-lg text-xs font-bold transition-all {tab === 'mine' ? 'bg-white/10 text-white' : 'text-ink-3 hover:text-white/70'}"
 		>
 			My Cards ({aiCards.length})
 		</button>
 		<button
 			onclick={() => (tab = 'discover')}
-			class="cursor-pointer px-4 py-2 rounded-lg text-xs font-bold transition-all {tab === 'discover' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/70'}"
+			class="cursor-pointer px-4 py-2 rounded-lg text-xs font-bold transition-all {tab === 'discover' ? 'bg-white/10 text-white' : 'text-ink-3 hover:text-white/70'}"
 		>
 			Discover ({showcase.length})
 		</button>
@@ -148,13 +148,13 @@
 	{#if tab === 'mine' && aiCards.length > 0}
 		<div class="w-full max-w-6xl mx-auto px-6 pt-6 flex justify-end items-center gap-4 fade-in">
 			<div class="flex items-center gap-2">
-				<span class="text-[10px] font-bold uppercase tracking-wider text-white/40">Sort By</span>
+				<span class="text-[10px] font-bold uppercase tracking-wider text-ink-3">Sort By</span>
 				<select 
 					bind:value={sortBy}
 					class="bg-white/5 border border-white/10 rounded-lg text-xs font-semibold px-3 py-1.5 text-white focus:outline-none focus:border-purple-500/50"
 				>
-					<option value="newest" class="bg-[#0c0c12]">Newest First</option>
-					<option value="oldest" class="bg-[#0c0c12]">Oldest First</option>
+					<option value="newest" class="bg-surface-1">Newest First</option>
+					<option value="oldest" class="bg-surface-1">Oldest First</option>
 				</select>
 			</div>
 		</div>
@@ -165,9 +165,9 @@
 		<div class="w-full max-w-6xl mx-auto px-6 py-8 fade-in">
 			{#if showcase.length === 0}
 				<div class="w-full py-28 flex flex-col items-center justify-center text-center bg-white/[0.01] border border-white/5 rounded-3xl p-6">
-					<div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/30 mb-4 mx-auto text-2xl">✦</div>
+					<div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-ink-3 mb-4 mx-auto text-2xl">✦</div>
 					<h3 class="text-lg font-bold text-white mb-2">Nothing shared yet</h3>
-					<p class="text-white/40 text-xs max-w-sm leading-relaxed">
+					<p class="text-ink-3 text-xs max-w-sm leading-relaxed">
 						Be the first — share one of your cards from the <span class="text-white/70">My Cards</span> tab
 						and it will show up here for everyone.
 					</p>
@@ -194,7 +194,7 @@
 							<figcaption class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 to-transparent">
 								<p class="text-[11px] font-bold text-white truncate">{item.displayName}</p>
 								{#if item.idolName}
-									<p class="text-[10px] text-white/50 truncate">× {item.idolName}</p>
+									<p class="text-[10px] text-ink-2 truncate">× {item.idolName}</p>
 								{/if}
 							</figcaption>
 						</figure>
@@ -209,11 +209,11 @@
 		{#if aiCards.length === 0}
 			<!-- Empty State -->
 			<div class="w-full py-28 flex flex-col items-center justify-center text-center bg-white/[0.01] border border-white/5 rounded-3xl p-6">
-				<div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/30 mb-4 mx-auto">
+				<div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-ink-3 mb-4 mx-auto">
 					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
 				</div>
 				<h3 class="text-lg font-bold text-white mb-2">Your gallery is empty</h3>
-				<p class="text-white/40 text-xs max-w-sm leading-relaxed mb-6">
+				<p class="text-ink-3 text-xs max-w-sm leading-relaxed mb-6">
 					You haven't generated any AI Duo trading cards yet. Head over to the studio to merge your portrait with your bias!
 				</p>
 				<a href="/studio" class="cursor-pointer px-5 py-2.5 bg-white text-black font-bold text-xs rounded-xl hover:bg-white/90 transition-transform active:scale-95 shadow-lg">
@@ -237,7 +237,7 @@
 							disabled={sharingName === card.name}
 							class="cursor-pointer w-full py-2 rounded-xl text-[11px] font-bold transition-all disabled:opacity-50 border {sharedPaths.has(card.name)
 								? 'bg-purple-600/15 border-purple-500/40 text-purple-200 hover:bg-purple-600/25'
-								: 'bg-white/[0.03] border-white/10 text-white/60 hover:text-white hover:bg-white/[0.07]'}"
+								: 'bg-white/[0.03] border-white/10 text-ink-2 hover:text-white hover:bg-white/[0.07]'}"
 						>
 							{#if sharingName === card.name}
 								Saving…

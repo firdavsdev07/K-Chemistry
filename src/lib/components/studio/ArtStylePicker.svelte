@@ -22,8 +22,8 @@
 
 <div class="space-y-4 border-t border-white/5 pt-10">
 	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-		<h3 class="text-xs font-bold uppercase tracking-wider text-white/50">3. Select Art Style</h3>
-		<span class="text-[10px] text-white/30">Choose one of the 10 custom styles</span>
+		<h3 class="text-xs font-bold uppercase tracking-wider text-ink-2">3. Select Art Style</h3>
+		<span class="text-[10px] text-ink-3">Choose one of the 10 custom styles</span>
 	</div>
 	
 	<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -46,7 +46,7 @@
 				<!-- Text details -->
 				<div class="relative z-10 space-y-1">
 					<h4 class="font-bold text-xs text-white group-hover:text-purple-300 transition-colors">{style.label}</h4>
-					<p class="text-[9px] text-white/50 leading-normal line-clamp-2">{style.desc}</p>
+					<p class="text-[9px] text-ink-2 leading-normal line-clamp-2">{style.desc}</p>
 				</div>
 			</button>
 		{/each}

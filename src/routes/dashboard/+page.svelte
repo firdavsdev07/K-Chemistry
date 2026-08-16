@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { invalidateAll } from '$app/navigation';
+	import { planLabel } from '$lib/utils/plan';
 
 	interface Test {
 		id: string;
@@ -44,6 +45,9 @@
 	let activationTimedOut = $state(false);
 
 	const planIsActive = $derived((profile?.plan_tier ?? 'free') !== 'free');
+	// Tarif nomlari layout ma'lumotida (`tiers`) — admin panelda o'zgartirilsa
+	// nishon ham o'zgaradi.
+	const membershipLabel = $derived(planLabel(profile?.plan_tier, $page.data.tiers));
 
 	onMount(() => {
 		if ($page.url.searchParams.get('checkout') !== 'success') return;
@@ -120,7 +124,7 @@
 				<h1 class="text-3xl font-bold tracking-tight text-white font-['Playfair_Display']">
 					Welcome back, {displayName}
 				</h1>
-				<p class="text-white/40 text-xs mt-1">Review your cosmic connections and chemistry insights.</p>
+				<p class="text-ink-3 text-xs mt-1">Review your cosmic connections and chemistry insights.</p>
 			</div>
 			<div class="flex items-center gap-3">
 				<a href="/test" class="cursor-pointer px-5 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-colors shadow-[0_0_15px_rgba(168,85,247,0.3)]">
@@ -176,7 +180,9 @@
 					</div>
 
 					<h2 class="text-lg font-bold text-white tracking-wide">{displayName}</h2>
-					<p class="text-white/40 text-[10px] uppercase font-bold tracking-wider mt-1">{profile?.is_premium ? 'Cosmic Plan' : 'Starlight Plan'}</p>
+					<!-- Bu ham qotib yozilgan "Cosmic Plan" edi — Pro Fan yoki VIP Galaxy
+					     sotib olgan foydalanuvchiga ham shu ko'rinardi. -->
+					<p class="eyebrow mt-1.5">{profile?.is_premium ? membershipLabel : 'Starlight Plan'}</p>
 					{#if profile}
 						<div class="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-1 mt-3 text-amber-400 font-mono font-bold text-xs select-none shadow-sm">
 							<svg width="12" height="12" viewBox="0 0 24 24" class="animate-pulse">
@@ -199,11 +205,11 @@
 					{#if profile?.is_premium}
 						<div class="w-full py-3 rounded-xl bg-purple-500/5 border border-purple-500/20 text-purple-300 text-xs font-bold tracking-wide flex items-center justify-center gap-2">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
-							Cosmic Member
+							{membershipLabel}
 						</div>
 					{:else}
 						<div class="w-full p-4 rounded-xl bg-white/[0.01] border border-white/5 flex flex-col items-center">
-							<span class="text-white/40 text-xs mb-3">Free Star Account</span>
+							<span class="text-ink-3 text-xs mb-3">Free Star Account</span>
 							<a href="/pricing" class="cursor-pointer w-full py-2.5 rounded-xl text-center text-xs font-bold text-white transition-all hover:brightness-110 active:scale-[0.99] shadow-md" style="background: linear-gradient(135deg, #7c3aed, #ec4899);">
 								Upgrade to Cosmic
 							</a>
@@ -215,10 +221,10 @@
 			<!-- Stats Cards (lg:col-span-8) -->
 			<div class="lg:col-span-8 grid grid-cols-2 gap-4">
 				<div class="bg-white/[0.02] border border-white/5 rounded-xl p-6 flex flex-col justify-between">
-					<p class="text-white/40 text-xs font-bold uppercase tracking-wider">Total Connections</p>
+					<p class="text-ink-3 text-xs font-bold uppercase tracking-wider">Total Connections</p>
 					<div>
 						<p class="text-4xl font-bold text-white mt-4">{tests.length}</p>
-						<p class="text-white/30 text-[10px] mt-1">Tests completed</p>
+						<p class="text-ink-3 text-[10px] mt-1">Tests completed</p>
 					</div>
 				</div>
 				
@@ -226,7 +232,7 @@
 					<p class="text-purple-400/60 text-xs font-bold uppercase tracking-wider">Average Match</p>
 					<div>
 						<p class="text-4xl font-bold text-purple-400 mt-4">{avgScore}%</p>
-						<p class="text-white/30 text-[10px] mt-1">Overall compatibility</p>
+						<p class="text-ink-3 text-[10px] mt-1">Overall compatibility</p>
 					</div>
 				</div>
 
@@ -234,7 +240,7 @@
 					<p class="text-pink-400/60 text-xs font-bold uppercase tracking-wider">Highest Match</p>
 					<div>
 						<p class="text-4xl font-bold text-pink-400 mt-4">{bestTest?.score ?? 0}%</p>
-						<p class="text-white/30 text-[10px] mt-1">Peak connection</p>
+						<p class="text-ink-3 text-[10px] mt-1">Peak connection</p>
 					</div>
 				</div>
 
@@ -242,7 +248,7 @@
 					<p class="text-blue-400/60 text-xs font-bold uppercase tracking-wider">Best Match Bias</p>
 					<div>
 						<p class="text-xl sm:text-2xl font-bold text-blue-400 mt-4 truncate">{bestIdolName}</p>
-						<p class="text-white/30 text-[10px] mt-1">Highest sync rating</p>
+						<p class="text-ink-3 text-[10px] mt-1">Highest sync rating</p>
 					</div>
 				</div>
 			</div>
@@ -255,8 +261,8 @@
 			
 			{#if tests.length === 0}
 				<div class="w-full py-16 flex flex-col items-center justify-center text-center bg-white/[0.01] border border-white/5 rounded-xl p-6">
-					<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-white/20 mb-4"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
-					<p class="text-white/40 text-sm">You haven't run any chemistry tests yet.</p>
+					<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-ink-4 mb-4"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+					<p class="text-ink-3 text-sm">You haven't run any chemistry tests yet.</p>
 					<a href="/test" class="cursor-pointer mt-4 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white font-bold text-xs transition-colors border border-white/10">
 						Start First Test
 					</a>
@@ -278,7 +284,7 @@
 									<h4 class="text-base font-bold text-white group-hover:text-purple-300 transition-colors tracking-wide">
 										{test.idols.name.startsWith(test.idols.group_name) ? test.idols.name.slice(test.idols.group_name.length).trim().split('(')[0].trim() : test.idols.name.split('(')[0].trim()}
 									</h4>
-									<p class="text-[10px] text-white/40 font-semibold uppercase tracking-wider mt-0.5">{test.idols.group_name === '(G)I-DLE' ? 'G-Idle' : test.idols.group_name}</p>
+									<p class="text-[10px] text-ink-3 font-semibold uppercase tracking-wider mt-0.5">{test.idols.group_name === '(G)I-DLE' ? 'G-Idle' : test.idols.group_name}</p>
 								</div>
 								
 								<div class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center font-bold text-sm bg-black/30 shadow-sm" style="color: {test.idols.color}; border-color: {test.idols.color}33">
@@ -288,12 +294,12 @@
 
 							<!-- Connection Details and Date -->
 							<div class="flex items-center justify-between border-t border-white/5 pt-4">
-								<span class="text-xs text-white/40 group-hover:text-white transition-colors flex items-center gap-1">
+								<span class="text-xs text-ink-3 group-hover:text-white transition-colors flex items-center gap-1">
 									View Insights
 									<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
 								</span>
 								
-								<span class="text-[9px] text-white/30 font-medium">
+								<span class="text-[9px] text-ink-3 font-medium">
 									{formatDate(test.created_at)}
 								</span>
 							</div>

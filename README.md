@@ -17,7 +17,7 @@ yaratishi mumkin.
 | Framework | SvelteKit 2 + Svelte 5 (runes) |
 | Styling | Tailwind CSS v4, glass-morphism, dark theme |
 | DB / Auth / Storage | Supabase (Postgres + RLS + Auth) |
-| Matnli AI | Groq — `llama-3.3-70b-versatile` |
+| Matnli AI | Azure OpenAI — `gpt-4o` |
 | Rasm AI | Replicate — `fofr/face-to-many` (InstantID) |
 | Rasm ishlash | sharp (SVG → PNG/WebP, kompozitsiya) |
 | To'lov | Lemon Squeezy (merchant of record) |
@@ -35,6 +35,11 @@ pnpm run dev
 
 `.env.example` dagi barcha o'zgaruvchilar kerak. `TELEGRAM_*` sozlanmasa ilova
 ishlayveradi (contact forma va alertlar o'chiq bo'ladi), qolganlari majburiy.
+
+Matnli AI uchun `AZURE_OPENAI_API_KEY` va `AZURE_OPENAI_ENDPOINT` majburiy;
+`AZURE_OPENAI_DEPLOYMENT_NAME` (default `gpt-4o`) va `AZURE_OPENAI_API_VERSION`
+sozlanmasa default qiymat ishlatiladi. Azure'da model nomi emas, **deployment**
+nomi uzatiladi — shuning uchun kodda model tanlash parametri yo'q.
 
 ```sh
 pnpm run check    # svelte-check (tiplar)

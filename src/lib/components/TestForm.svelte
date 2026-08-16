@@ -17,6 +17,21 @@
 	let { idols }: Props = $props();
 
 	// Step control
+	const LOADING_STEPS = [
+		'Calibrating birth coordinate alignment',
+		'Calculating MBTI compatibility matrix',
+		'Analyzing shared passion fields',
+		'Whispering cosmic prophecy script'
+	];
+
+	const STAGE_NAMES = [
+		'Identity Alignment',
+		'Resonant Passions',
+		'Stellar Aversions',
+		'Aesthetic Essence',
+		'Final Destiny'
+	];
+
 	let currentStep = $state(1);
 
 	// Form inputs state
@@ -38,7 +53,38 @@
 	let isDropdownOpen = $state(false);
 
 	let loading = $state(false);
+	let loadingStep = $state(0);
+	let loadingInterval: any = null;
 	let error = $state('');
+
+	/** Tanlangan idol rangi — kutish ekranida ham shu "imzo energiya" ishlaydi. */
+	const accentColor = $derived(selectedIdol?.color ?? '#a855f7');
+
+	$effect(() => {
+		if (loading) {
+			loadingStep = 0;
+			loadingInterval = setInterval(() => {
+				if (loadingStep < 3) {
+					loadingStep += 1;
+				}
+				// 2.6s — jonli o'lchovda AI javobi ~7–12s keladi, ya'ni oxirgi
+				// bosqichga ~7.8s da yetiladi va u yerda haqiqiy javobni kutadi.
+				// Avval 3.8s edi: ko'pincha javob 2-bosqichda kelib qolar va
+				// ro'yxat yarim yo'lda g'oyib bo'lib, soxta ko'rinardi.
+			}, 2600);
+		} else {
+			if (loadingInterval) {
+				clearInterval(loadingInterval);
+				loadingInterval = null;
+			}
+		}
+		return () => {
+			if (loadingInterval) {
+				clearInterval(loadingInterval);
+				loadingInterval = null;
+			}
+		};
+	});
 
 	onMount(() => {
 		const params = new URLSearchParams(window.location.search);
@@ -151,19 +197,33 @@
 	<div class="lg:col-span-7 flex flex-col justify-between">
 		<div>
 			<!-- Stepper: 1/5, 2/5, 3/5 with name & progress line -->
-			<div class="mb-10">
-				<div class="flex items-end gap-3 mb-4">
+			<div class="mb-9">
+				<div class="flex items-end gap-3 mb-4 flex-wrap">
 					<span class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500 font-mono tracking-tight leading-none">0{currentStep}</span>
-					<span class="text-white/20 text-sm font-semibold tracking-widest pb-0.5 font-mono">/ 05</span>
-					<span class="h-4 w-px bg-white/10 mx-1 pb-0.5"></span>
-					<span class="text-white font-serif text-lg font-bold tracking-wide leading-none">{['Identity Alignment', 'Resonant Passions', 'Stellar Aversions', 'Aesthetic Essence', 'Final Destiny'][currentStep - 1]}</span>
+					<span class="text-ink-3 text-sm font-semibold tracking-widest pb-0.5 font-mono">/ 05</span>
+					<span class="h-4 w-px bg-line-strong mx-1 pb-0.5" aria-hidden="true"></span>
+					<h2 class="text-white font-serif text-xl font-bold tracking-wide leading-none">{STAGE_NAMES[currentStep - 1]}</h2>
 				</div>
+
 				<!-- Progress bar -->
-				<div class="w-full h-1 bg-white/5 rounded-full overflow-hidden relative">
+				<div
+					class="w-full h-1.5 bg-white/6 rounded-full overflow-hidden relative"
+					role="progressbar"
+					aria-valuenow={currentStep}
+					aria-valuemin={1}
+					aria-valuemax={5}
+					aria-label="Test progress"
+				>
 					<div class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-500 transition-all duration-500 rounded-full" style="width: {(currentStep / 5) * 100}%"></div>
 					<!-- Glowing dot at progress end -->
 					<div class="absolute top-0 w-2 h-2 rounded-full bg-pink-400 blur-[2px] transition-all duration-500" style="left: calc({(currentStep / 5) * 100}% - 4px)"></div>
 				</div>
+
+				<!-- Bosqich o'zgarganini skrinriderga e'lon qilamiz — vizual
+				     stepper ko'rmayotgan foydalanuvchi ham qayerdaligini biladi. -->
+				<p class="sr-only" aria-live="polite">
+					Stage {currentStep} of 5: {STAGE_NAMES[currentStep - 1]}
+				</p>
 			</div>
 
 			<!-- Step content inside Svelte transition key -->
@@ -213,34 +273,39 @@
 						<div class="space-y-6">
 							<!-- Color Selection -->
 							<div>
-								<div class="border-b border-white/5 pb-2 mb-4">
-									<span class="block text-xs font-bold uppercase tracking-wider text-purple-400">Aesthetic Tone</span>
-									<p class="text-[10px] text-white/40 mt-0.5">Select the nebula sphere that aligns with your current vibrational frequency.</p>
+								<div class="border-b border-line pb-3 mb-5">
+									<span class="block text-[13px] font-bold uppercase tracking-[0.14em] text-purple-400">Aesthetic Tone</span>
+									<p class="meta mt-1">Select the nebula sphere that aligns with your current vibrational frequency.</p>
 								</div>
 
-								<div class="grid grid-cols-4 sm:grid-cols-8 gap-4 justify-items-center">
+								<div class="grid grid-cols-4 sm:grid-cols-8 gap-3 justify-items-center">
 									{#each colorsList as color}
 										{@const selected = selectedColor === color.name}
-										<button 
+										<button
 											type="button"
 											onclick={() => (selectedColor = color.name)}
-											class="w-10 h-10 rounded-full cursor-pointer transition-all duration-300 relative flex items-center justify-center hover:scale-110 border"
-											style="background: radial-gradient(circle at 35% 35%, {color.hex} 0%, #000 120%); border-color: {selected ? '#ffffff' : 'rgba(255,255,255,0.1)'}; box-shadow: {selected ? `0 0 15px ${color.hex}` : `0 2px 5px rgba(0,0,0,0.5)`}"
+											aria-pressed={selected}
+											aria-label={color.name}
+											class="w-11 h-11 rounded-full cursor-pointer transition-all duration-200 relative flex items-center justify-center hover:scale-110 active:scale-95 border-2"
+											style="background: radial-gradient(circle at 35% 35%, {color.hex} 0%, #000 120%); border-color: {selected ? '#ffffff' : 'rgba(255,255,255,0.12)'}; box-shadow: {selected ? `0 0 18px ${color.hex}` : `0 2px 5px rgba(0,0,0,0.5)`}"
 											title={color.name}
 										>
 											{#if selected}
-												<span class="text-[10px] font-black" style="color: {color.name === 'White' ? '#000000' : '#ffffff'}; text-shadow: 0 0 5px rgba(255,255,255,0.5)">✓</span>
+												<span class="text-xs font-black" style="color: {color.name === 'White' ? '#000000' : '#ffffff'}; text-shadow: 0 0 5px rgba(0,0,0,0.6)" aria-hidden="true">✓</span>
 											{/if}
 										</button>
 									{/each}
 								</div>
+								<p class="meta mt-3 min-h-[1.2em]">
+									{selectedColor ? selectedColor : 'No tone selected yet'}
+								</p>
 							</div>
 
 							<!-- Animal Selection -->
 							<div>
-								<div class="border-b border-white/5 pb-2 mb-4">
-									<span class="block text-xs font-bold uppercase tracking-wider text-pink-400">Spirit Animal</span>
-									<p class="text-[10px] text-white/40 mt-0.5">Which cosmic archetype mirrors your true instinct?</p>
+								<div class="border-b border-line pb-3 mb-5">
+									<span class="block text-[13px] font-bold uppercase tracking-[0.14em] text-pink-400">Spirit Animal</span>
+									<p class="meta mt-1">Which cosmic archetype mirrors your true instinct?</p>
 								</div>
 
 								<div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
@@ -249,21 +314,31 @@
 										<button
 											type="button"
 											onclick={() => (selectedAnimal = animal.name)}
-											class="relative h-22 rounded-xl bg-gradient-to-b from-[#111119] to-[#08080c] border transition-all duration-300 cursor-pointer select-none flex flex-col items-center justify-center p-2.5 gap-1.5 group {selected ? 'border-amber-500/80 shadow-[0_0_15px_rgba(245,158,11,0.2)] scale-[1.02]' : 'border-white/10 hover:border-white/20 hover:scale-[1.01]'}"
+											aria-pressed={selected}
+											class="relative h-28 rounded-2xl bg-gradient-to-b from-surface-2 to-space border transition-all duration-200 cursor-pointer select-none flex flex-col justify-between p-3.5 group {selected ? 'border-amber-500/80 shadow-[0_0_15px_rgba(245,158,11,0.2)] scale-[1.02]' : 'border-line hover:border-line-strong active:scale-[0.98]'} overflow-hidden"
 										>
-											{#if selected}
-												<div class="absolute inset-0.5 border border-amber-500/20 rounded-lg pointer-events-none"></div>
+											<!-- Background Cover Image -->
+											{#if animal.img}
+												<img src={animal.img} alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 pointer-events-none {selected ? 'opacity-60' : 'opacity-30 group-hover:opacity-50'}" />
+												<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10"></div>
+											{:else}
+												<!-- Rasmsiz variant uchun zaxira — ikonka -->
+												<div class="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">{@html animal.svg}</div>
 											{/if}
-											
-											<div class="transition-transform duration-300 group-hover:scale-110">
-												{@html animal.svg}
+
+											{#if selected}
+												<div class="absolute inset-0.5 border border-amber-500/20 rounded-xl pointer-events-none z-10"></div>
+											{/if}
+
+											<!-- Top Bar -->
+											<div class="relative z-10 w-full flex items-center justify-end">
+												{#if selected}
+													<span class="w-5 h-5 rounded-full bg-amber-500 text-black text-[11px] flex items-center justify-center font-bold z-10 shadow-lg" aria-hidden="true">✓</span>
+												{/if}
 											</div>
-											
-											<span class="text-[8px] font-bold text-white/50 uppercase tracking-widest group-hover:text-white transition-colors">{animal.name}</span>
-											
-											{#if selected}
-												<span class="absolute top-2 right-2 w-3.5 h-3.5 rounded-full bg-amber-500 text-black text-[8px] flex items-center justify-center font-bold">✓</span>
-											{/if}
+
+											<!-- Bottom Label -->
+											<span class="relative z-10 text-xs font-extrabold uppercase tracking-[0.1em] text-left transition-colors {selected ? 'text-white' : 'text-white/85 group-hover:text-white'}">{animal.name}</span>
 										</button>
 									{/each}
 								</div>
@@ -276,7 +351,7 @@
 			{/key}
 			
 			{#if error}
-				<div class="mt-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+				<div class="mt-5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-sm max-w-xl" role="alert">
 					{error}
 				</div>
 			{/if}
@@ -320,7 +395,7 @@
 					</div>
 					<div>
 						<h4 class="font-serif text-base text-white font-bold mb-1.5">Astral Calibration</h4>
-						<p class="text-[11px] text-white/40 leading-relaxed">Enter your name and birth coordinate details to calculate your cosmic position in the K-Pop constellation.</p>
+						<p class="text-[11px] text-ink-3 leading-relaxed">Enter your name and birth coordinate details to calculate your cosmic position in the K-Pop constellation.</p>
 					</div>
 
 				{:else if currentStep === 2}
@@ -344,7 +419,7 @@
 					</div>
 					<div>
 						<h4 class="font-serif text-base text-purple-400 font-bold mb-1.5">Resonance Map</h4>
-						<p class="text-[11px] text-white/40 leading-relaxed">Select your core passions. Every hobby represents an active energy node, forming your unique resonance constellation.</p>
+						<p class="text-[11px] text-ink-3 leading-relaxed">Select your core passions. Every hobby represents an active energy node, forming your unique resonance constellation.</p>
 					</div>
 
 				{:else if currentStep === 3}
@@ -357,7 +432,7 @@
 					</div>
 					<div>
 						<h4 class="font-serif text-base text-pink-400 font-bold mb-1.5">Vibrational Discord</h4>
-						<p class="text-[11px] text-white/40 leading-relaxed">Choose what drains you. The stars evaluate which dissonant frequencies must be averted to protect your compatibility orbit.</p>
+						<p class="text-[11px] text-ink-3 leading-relaxed">Choose what drains you. The stars evaluate which dissonant frequencies must be averted to protect your compatibility orbit.</p>
 					</div>
 
 				{:else if currentStep === 4}
@@ -368,7 +443,7 @@
 							<circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" stroke-width="0.5"/>
 							<circle cx="50" cy="50" r="26" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 10"/>
 						</svg>
-						<div class="absolute text-white/40 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] animate-bounce" style="animation-duration: 4s">
+						<div class="absolute text-ink-3 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] animate-bounce" style="animation-duration: 4s">
 							{#if selectedAnimal}
 								{@html animalsList.find(a => a.name === selectedAnimal)?.svg}
 							{:else}
@@ -378,7 +453,7 @@
 					</div>
 					<div>
 						<h4 class="font-serif text-base text-amber-300 font-bold mb-1.5">Essence Signature</h4>
-						<p class="text-[11px] text-white/40 leading-relaxed">Select your tone and spirit guide. Your color aesthetic and animal archetype represent the raw frequency of your soul.</p>
+						<p class="text-[11px] text-ink-3 leading-relaxed">Select your tone and spirit guide. Your color aesthetic and animal archetype represent the raw frequency of your soul.</p>
 					</div>
 
 				{:else if currentStep === 5}
@@ -401,7 +476,7 @@
 					</div>
 					<div>
 						<h4 class="font-serif text-base text-white font-bold mb-1.5">Gravitational Pull</h4>
-						<p class="text-[11px] text-white/40 leading-relaxed">Choose your target bias. The cosmos will fuse both astral signatures and reveal the exact compatibility coordinate of your union.</p>
+						<p class="text-[11px] text-ink-3 leading-relaxed">Choose your target bias. The cosmos will fuse both astral signatures and reveal the exact compatibility coordinate of your union.</p>
 					</div>
 				{/if}
 			</div>
@@ -418,28 +493,72 @@
 -->
 {#if loading}
 	<div
-		class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050507]/92 backdrop-blur-md px-6"
+		class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-space/98 backdrop-blur-xl px-6 py-10 overflow-y-auto"
 		role="status"
-		aria-live="polite"
 	>
-		<div class="relative w-24 h-24 mb-8">
-			<div class="absolute inset-0 rounded-full border border-white/10"></div>
+		<!-- Cosmic background noise -->
+		<div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.06)_0%,transparent_75%)] pointer-events-none"></div>
+
+		<!-- Holographic Scanner. Aylanuvchi halqa idol rangida — kutish paytida
+		     ham tanlangan idolning "imzo energiyasi" seziladi. -->
+		<div class="relative w-40 h-40 sm:w-48 sm:h-48 mb-7 flex items-center justify-center shrink-0" aria-hidden="true">
+			<!-- Rotating outer ring -->
+			<div class="absolute inset-0 rounded-full border border-dashed border-white/10 animate-spin" style="animation-duration: 20s"></div>
+			<!-- Rotating inner ring -->
+			<div class="absolute inset-4 rounded-full border border-white/5 animate-spin" style="animation-duration: 10s; animation-direction: reverse"></div>
+
+			<!-- Glowing neon ring -->
 			<div
-				class="absolute inset-0 rounded-full border-2 border-transparent animate-spin"
-				style="border-top-color: {selectedIdol?.color ?? '#ec4899'}; animation-duration: 1.2s"
+				class="absolute inset-2 rounded-full border-2 border-transparent animate-spin"
+				style="border-top-color: {accentColor}; border-bottom-color: {accentColor}40; animation-duration: 2s"
 			></div>
-			<div
-				class="absolute inset-0 flex items-center justify-center text-2xl"
-				style="color: {selectedIdol?.color ?? '#ec4899'}"
-			>
-				✦
+
+			<!-- Center Icon -->
+			<div class="relative flex flex-col items-center justify-center text-center">
+				<span class="text-4xl animate-pulse" style="color: {accentColor}">✦</span>
 			</div>
 		</div>
 
-		<h3 class="font-serif text-xl text-white font-bold mb-2 text-center">Analyzing the stars…</h3>
-		<p class="text-xs text-white/40 text-center max-w-xs leading-relaxed">
-			Aligning your chart with {selectedIdol?.name ?? 'your bias'}. This usually takes 10–20 seconds —
-			please don't close this page.
-		</p>
+		<!-- Core Info -->
+		<div class="text-center w-full max-w-sm space-y-5 z-10">
+			<div>
+				<h3 class="font-serif text-2xl sm:text-3xl text-white font-extrabold tracking-wide mb-1.5">Cosmic Synchronization</h3>
+				<p class="text-sm text-ink-2">
+					Aligning {userName || 'you'} with
+					<span class="font-semibold" style="color: {accentColor}">
+						{selectedIdol ? getStageName(selectedIdol.name, selectedIdol.group_name) : 'your bias'}
+					</span>
+				</p>
+			</div>
+
+			<!-- Bosqichlar ro'yxati. Avval to'rt blok qo'lda takrorlangan edi;
+			     endi bitta massiv — matnni o'zgartirish bir joyda bo'ladi. -->
+			<ol class="bg-white/[0.03] border border-line rounded-2xl p-4 text-left space-y-3 font-mono text-xs">
+				{#each LOADING_STEPS as label, i}
+					{@const done = loadingStep > i}
+					{@const active = loadingStep === i}
+					<li class="flex items-center gap-3 transition-colors duration-300 {done || active ? 'text-white' : 'text-ink-4'}">
+						{#if done}
+							<span class="w-3 h-3 flex items-center justify-center text-emerald-400 shrink-0" aria-hidden="true">✓</span>
+						{:else if active}
+							<span
+								class="w-3 h-3 rounded-full border-2 border-t-transparent animate-spin shrink-0"
+								style="border-color: {accentColor}; border-top-color: transparent"
+								aria-hidden="true"
+							></span>
+						{:else}
+							<span class="w-3 h-3 flex items-center justify-center text-white/15 shrink-0" aria-hidden="true">○</span>
+						{/if}
+						<span class="leading-snug">{label}</span>
+					</li>
+				{/each}
+			</ol>
+
+			<p class="text-[11px] text-ink-3 tracking-[0.15em] uppercase">Please keep this portal open</p>
+		</div>
+
+		<!-- Faqat joriy bosqich e'lon qilinadi. Butun overlay live bo'lsa
+		     skrinrider har o'zgarishda ro'yxatni boshidan o'qib chiqardi. -->
+		<p class="sr-only" aria-live="polite">{LOADING_STEPS[loadingStep] ?? ''}</p>
 	</div>
 {/if}

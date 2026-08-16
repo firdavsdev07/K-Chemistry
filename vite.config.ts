@@ -20,7 +20,6 @@ export default defineConfig({
 					if (id.includes('@supabase')) return 'vendor-supabase';
 					if (id.includes('qrcode')) return 'vendor-qrcode';
 					if (id.includes('html-to-image')) return 'vendor-html-to-image';
-					if (id.includes('groq-sdk')) return 'vendor-groq';
 				}
 			}
 		}

@@ -15,7 +15,28 @@
 	}
 </script>
 
-<div class="perspective-1000 w-full max-w-[340px] mx-auto cursor-pointer aspect-[3/4] select-none" onclick={toggle} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && toggle()}>
+<!--
+	O'LCHAM: barcha kartalar BIR XIL, qat'iy nisbatda.
+
+	NEGA aynan shunday: bu kolleksion kartalar to'plami — yonma-yon turgan 7 ta
+	karta turli balandlikda bo'lsa, tartib buzilib "sinib qolgandek" ko'rinadi.
+	Shuning uchun karta matnga moslashmaydi, aksincha MATN kartaga moslashtiriladi:
+	prompt har bir premium maydondan AYNAN 3 gap (~42 so'z) so'raydi va
+	`validate.ts` uni serverda qat'iy chegaraga qirqadi — LLM gap/so'z sanashga
+	ishonchsiz, shuning uchun kafolat kodda bo'lishi kerak.
+
+	Nisbat asl 3:4 da qoladi — o'zgartirilmaydi. `overflow-y-auto` faqat
+	kutilmagan holat uchun zaxira: normal ish rejimida skroll chiqmaydi.
+-->
+<div
+	class="perspective-1000 w-full max-w-[340px] mx-auto aspect-[3/4] cursor-pointer select-none"
+	onclick={toggle}
+	role="button"
+	aria-expanded={flipped}
+	aria-label="{title} — {flipped ? 'hide' : 'reveal'}"
+	tabindex="0"
+	onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())}
+>
 	<div class="relative w-full h-full transition-transform duration-700 preserve-3d" class:rotate-y-180={flipped} style="--c:{color};--rgb:{colorRgb}">
 		
 		<!-- FRONT -->
@@ -38,14 +59,14 @@
 					<div class="flex flex-col items-center justify-center relative z-10 px-6 text-center w-full h-full">
 						<h3 class="font-['Playfair_Display'] font-bold text-[1.45rem] leading-tight text-white mb-2" style="color: var(--c); text-shadow: 0 0 10px rgba(var(--rgb), 0.5)">{title}</h3>
 						{#if subtitle}
-							<p class="text-[8px] uppercase tracking-widest text-white/40 mt-2">{subtitle}</p>
+							<p class="text-[8px] uppercase tracking-widest text-ink-3 mt-2">{subtitle}</p>
 						{/if}
 					</div>
 				</div>
 			</div>
 
 			<div class="seal-footer text-center pb-4">
-				<p class="text-[9px] uppercase tracking-widest text-white/30">Click to reveal</p>
+				<p class="text-[9px] uppercase tracking-widest text-ink-3">Click to reveal</p>
 			</div>
 		</div>
 
@@ -55,8 +76,13 @@
 			<div class="seal-glow" aria-hidden="true"></div>
 			<div class="seal-inner-border" aria-hidden="true"></div>
 
-			<div class="absolute inset-5 overflow-y-auto custom-scrollbar flex flex-col justify-start px-2 py-4 text-[0.85rem] text-white/80 leading-relaxed z-10">
+			<!-- `justify-center`: matn uzunligi 45–62 so'z oralig'ida tebranadi
+			     (LLM aniq gap sanay olmaydi). Yuqoridan tekislansa qisqa kartada
+			     pastda katta bo'shliq qolib, "yarim to'ldirilgandek" ko'rinardi;
+			     markazlashtirilganda qisqa ham, uzun ham bir xil ataylab qilingandek. -->
+			<div class="absolute inset-5 flex flex-col justify-center px-2 py-4 text-[0.9rem] text-white/85 leading-relaxed z-10 overflow-y-auto">
 				{@render children()}
+				<p class="eyebrow mt-4 text-center opacity-60">Click to close</p>
 			</div>
 		</div>
 
@@ -81,17 +107,6 @@
 		-webkit-transform: rotateY(180deg);
 	}
 	
-	.custom-scrollbar::-webkit-scrollbar {
-		width: 4px;
-	}
-	.custom-scrollbar::-webkit-scrollbar-track {
-		background: transparent;
-	}
-	.custom-scrollbar::-webkit-scrollbar-thumb {
-		background: rgba(255, 255, 255, 0.2);
-		border-radius: 4px;
-	}
-
 	/* Seal Card CSS */
 	.card {
 		width: 100%;

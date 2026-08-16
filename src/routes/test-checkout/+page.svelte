@@ -79,7 +79,7 @@
 			<h1 class="text-xl font-['Playfair_Display'] text-white text-center mb-1">
 				Test Payment
 			</h1>
-			<p class="text-white/40 text-sm text-center mb-6 leading-relaxed">
+			<p class="text-ink-3 text-sm text-center mb-6 leading-relaxed">
 				Haqiqiy Lemon Squeezy sozlanmagan.<br>Ushbu tugma premiumni to'g'ridan-to'g'ri faollashtiradi.
 			</p>
 
@@ -88,12 +88,12 @@
 				<div class="flex items-center justify-between">
 					<div>
 						<p class="text-white/70 text-sm font-medium">{meta.name}</p>
-						<p class="text-white/30 text-xs mt-0.5">{meta.credits} Starlight Coins</p>
+						<p class="text-ink-3 text-xs mt-0.5">{meta.credits} Starlight Coins</p>
 					</div>
 					<p class="text-white font-semibold">{meta.price}</p>
 				</div>
 				<div class="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
-					<p class="text-white/30 text-xs">Total</p>
+					<p class="text-ink-3 text-xs">Total</p>
 					<p class="text-xs font-mono px-2 py-0.5 rounded-md"
 						style="background: rgba(251,191,36,0.1); color: rgb(251,191,36);">SIMULATED</p>
 				</div>
@@ -118,13 +118,13 @@
 				{/if}
 			</button>
 
-			<p class="text-white/20 text-[11px] text-center mt-4">
+			<p class="text-ink-4 text-[11px] text-center mt-4">
 				Bu faqat development rejimda ko'rinadi
 			</p>
 		</div>
 
 		<div class="text-center mt-4">
-			<a href="/" class="cursor-pointer text-white/25 text-xs hover:text-white/50 transition-colors">← Orqaga</a>
+			<a href="/" class="cursor-pointer text-ink-4 text-xs hover:text-ink-2 transition-colors">← Orqaga</a>
 		</div>
 	</div>
 </div>

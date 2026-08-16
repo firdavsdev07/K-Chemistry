@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { readableOnDark, readableOnDarkRgb } from '$lib/utils/idol-colors';
 	interface Props {
 		score: number;
 		scoreLabel: string;
@@ -28,9 +29,13 @@
 		filterClass,
 		yr
 	}: Props = $props();
+
+	// Tashqi idol rasmi yuklanmasa (havola o'lik yoki tarmoq bloklagan)
+	// buzuq rasm belgisi o'rniga pastdagi chiroyli zaxira ko'rinadi.
+	let imgFailed = $state(false);
 </script>
 
-<div class="card poster" style="--c:{idolColor};--rgb:{idolColorRgb}">
+<div class="card poster" style="--c:{idolColor};--rgb:{idolColorRgb};--c-ink:{readableOnDark(idolColor)};--ink-rgb:{readableOnDarkRgb(idolColor)}">
 	<div class="card-burst" aria-hidden="true"></div>
 	<div class="poster-bar" aria-hidden="true"></div>
 	<div class="poster-glow" aria-hidden="true"></div>
@@ -44,15 +49,15 @@
 					<div class="poster-photo-tag">YOU</div>
 				</div>
 				<div class="poster-photo-slot" style="border-color: var(--c); background: rgba(var(--rgb), 0.1)">
-					{#if idolImageUrl}
-						<img src={idolImageUrl} alt={stageName} class="w-full h-full object-cover" />
+					{#if idolImageUrl && !imgFailed}
+						<img src={idolImageUrl} alt={stageName} onerror={() => (imgFailed = true)} class="w-full h-full object-cover" />
 					{:else}
 						<div class="poster-idol-placeholder text-center">
-							<span class="text-xl font-bold block" style="color: var(--c)">{stageName}</span>
-							<span class="text-[9px] text-white/40">{idolGroup}</span>
+							<span class="text-xl font-bold block" style="color: var(--c-ink)">{stageName}</span>
+							<span class="text-[9px] text-ink-3">{idolGroup}</span>
 						</div>
 					{/if}
-					<div class="poster-photo-tag" style="color: var(--c)">BIAS</div>
+					<div class="poster-photo-tag" style="color: var(--c-ink)">BIAS</div>
 				</div>
 			</div>
 		{/if}
@@ -184,14 +189,14 @@
 		font-family: 'Fredoka', sans-serif;
 		font-size: 3.2rem;
 		font-weight: 800;
-		color: var(--c);
+		color: var(--c-ink);
 		line-height: 1;
 	}
 	.poster-pct-badge {
 		font-family: 'Fredoka', sans-serif;
 		font-size: 1.2rem;
 		font-weight: 800;
-		color: var(--c);
+		color: var(--c-ink);
 		margin-left: 2px;
 	}
 	.poster-meta-right {
@@ -206,7 +211,7 @@
 	.poster-score-label {
 		font-size: 9px;
 		font-weight: 700;
-		color: var(--c);
+		color: var(--c-ink);
 		letter-spacing: 0.05em;
 	}
 	.poster-thick-rule {
@@ -235,7 +240,7 @@
 	.poster-idol {
 		font-size: 0.95rem;
 		font-weight: 800;
-		color: var(--c);
+		color: var(--c-ink);
 	}
 	.poster-group {
 		font-size: 8px;

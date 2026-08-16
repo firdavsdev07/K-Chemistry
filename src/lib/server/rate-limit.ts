@@ -26,7 +26,7 @@ export const LIMITS = {
 	aiUser: { limit: 15, windowSeconds: HOUR_SECONDS },
 	/** AI karta — kredit asosiy to'siq, bu faqat qo'shimcha suiste'mol himoyasi */
 	aiCard: { limit: 30, windowSeconds: HOUR_SECONDS },
-	/** Yangi idol izlash — Groq chaqiruvi */
+	/** Yangi idol izlash — matnli AI chaqiruvi */
 	research: { limit: 10, windowSeconds: HOUR_SECONDS },
 	/** Admin login — brute-force himoyasi */
 	adminLogin: { limit: 8, windowSeconds: 15 * 60 },

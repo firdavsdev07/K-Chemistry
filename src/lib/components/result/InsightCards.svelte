@@ -28,7 +28,7 @@
 	<div class="flex flex-col md:flex-row md:items-center gap-4 mb-10 text-center md:text-left">
 		<h2 class="text-2xl md:text-3xl font-serif text-white">Premium Cosmic Profile</h2>
 		{#if !isPremium}
-			<div class="inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold text-white/50 uppercase tracking-widest mx-auto md:mx-0 w-fit">
+			<div class="inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold text-ink-2 uppercase tracking-widest mx-auto md:mx-0 w-fit">
 				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
 				Locked
 			</div>
@@ -69,9 +69,9 @@
 			<div class="md:col-span-2 lg:col-span-3">
 				<FlipCard title="A Letter to You" subtitle="Secret Message" color={idolColor} colorRgb={idolColorRgb}>
 					<div class="text-left italic font-serif relative pt-2">
-						<span class="absolute -top-4 -left-2 text-4xl text-white/20">“</span>
+						<span class="absolute -top-4 -left-2 text-4xl text-ink-4">“</span>
 						<p class="relative z-10 text-lg leading-relaxed text-white/90">{premiumData.idolMessage}</p>
-						<p class="text-right mt-6 font-semibold text-xs tracking-wider not-italic uppercase text-white/50">— {stageName}</p>
+						<p class="text-right mt-6 font-semibold text-xs tracking-wider not-italic uppercase text-ink-2">— {stageName}</p>
 					</div>
 				</FlipCard>
 			</div>
@@ -82,51 +82,51 @@
 				{#if premiumTeaser}
 					<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
 						<div>
-							<span class="text-[9px] font-bold text-purple-400 uppercase tracking-widest">First Impression</span>
+							<span class="text-[11px] font-bold text-purple-400 uppercase tracking-widest">First Impression</span>
 							<h4 class="font-serif text-lg text-white mb-2 mt-1">How They See You</h4>
-							<p class="text-xs text-white/60 leading-relaxed">{premiumTeaser.howIdolSeesYou}</p>
+							<p class="text-xs text-ink-2 leading-relaxed">{premiumTeaser.howIdolSeesYou}</p>
 						</div>
 					</div>
 					<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
 						<div>
-							<span class="text-[9px] font-bold text-pink-400 uppercase tracking-widest">Your Magnetism</span>
+							<span class="text-[11px] font-bold text-pink-400 uppercase tracking-widest">Your Magnetism</span>
 							<h4 class="font-serif text-lg text-white mb-2 mt-1">Dangerous Side</h4>
-							<p class="text-xs text-white/60 leading-relaxed">{premiumTeaser.dangerousSide}</p>
+							<p class="text-xs text-ink-2 leading-relaxed">{premiumTeaser.dangerousSide}</p>
 						</div>
 					</div>
 					<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
 						<div>
-							<span class="text-[9px] font-bold text-blue-400 uppercase tracking-widest">Group Dynamics</span>
+							<span class="text-[11px] font-bold text-blue-400 uppercase tracking-widest">Group Dynamics</span>
 							<h4 class="font-serif text-lg text-white mb-2 mt-1">Best Match</h4>
-							<p class="text-xs text-white/60 leading-relaxed">{premiumTeaser.bestMatchInGroup}</p>
+							<p class="text-xs text-ink-2 leading-relaxed">{premiumTeaser.bestMatchInGroup}</p>
 						</div>
 					</div>
 					<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
 						<div>
-							<span class="text-[9px] font-bold text-amber-400 uppercase tracking-widest">Past Connection</span>
+							<span class="text-[11px] font-bold text-amber-400 uppercase tracking-widest">Past Connection</span>
 							<h4 class="font-serif text-lg text-white mb-2 mt-1">Twin Flame & Karma</h4>
-							<p class="text-xs text-white/60 leading-relaxed">{premiumTeaser.twinFlameKarma}</p>
+							<p class="text-xs text-ink-2 leading-relaxed">{premiumTeaser.twinFlameKarma}</p>
 						</div>
 					</div>
 					<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
 						<div>
-							<span class="text-[9px] font-bold text-teal-400 uppercase tracking-widest">Affection Alignment</span>
+							<span class="text-[11px] font-bold text-teal-400 uppercase tracking-widest">Affection Alignment</span>
 							<h4 class="font-serif text-lg text-white mb-2 mt-1">Love Language Synergy</h4>
-							<p class="text-xs text-white/60 leading-relaxed">{premiumTeaser.loveLanguage}</p>
+							<p class="text-xs text-ink-2 leading-relaxed">{premiumTeaser.loveLanguage}</p>
 						</div>
 					</div>
 					<div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between min-h-[150px]">
 						<div>
-							<span class="text-[9px] font-bold text-emerald-400 uppercase tracking-widest">Timeline Sync</span>
+							<span class="text-[11px] font-bold text-emerald-400 uppercase tracking-widest">Timeline Sync</span>
 							<h4 class="font-serif text-lg text-white mb-2 mt-1">Destiny Orbit Prophecy</h4>
-							<p class="text-xs text-white/60 leading-relaxed">{premiumTeaser.destinyProphecy}</p>
+							<p class="text-xs text-ink-2 leading-relaxed">{premiumTeaser.destinyProphecy}</p>
 						</div>
 					</div>
 					<div class="md:col-span-2 lg:col-span-3 bg-white/5 border border-white/10 rounded-3xl p-6 min-h-[130px] flex flex-col justify-center">
 						<div>
-							<span class="text-[9px] font-bold text-purple-400 uppercase tracking-widest">Secret Message</span>
+							<span class="text-[11px] font-bold text-purple-400 uppercase tracking-widest">Secret Message</span>
 							<h4 class="font-serif text-lg text-white mb-2 mt-1">A Letter to You</h4>
-							<p class="text-xs italic text-white/60 leading-relaxed font-serif">"{premiumTeaser.idolMessage}"</p>
+							<p class="text-xs italic text-ink-2 leading-relaxed font-serif">"{premiumTeaser.idolMessage}"</p>
 						</div>
 					</div>
 				{/if}
@@ -137,11 +137,11 @@
 					<div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-1/2 opacity-20 pointer-events-none" style="background: radial-gradient(ellipse, var(--idol-color) 0%, transparent 70%)"></div>
 					
 					<div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-6 shadow-inner">
-						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-white/60"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-ink-2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
 					</div>
 					
 					<h3 class="font-serif text-2xl md:text-3xl text-white mb-3">Unlock Premium Cosmic Profile</h3>
-					<p class="text-xs md:text-sm text-white/50 leading-relaxed mb-8 max-w-sm mx-auto">
+					<p class="text-xs md:text-sm text-ink-2 leading-relaxed mb-8 max-w-sm mx-auto">
 						Discover how {stageName} reacts to your vibe, your dangerous chemistry, and a personalized secret letter written directly to you!
 					</p>
 					

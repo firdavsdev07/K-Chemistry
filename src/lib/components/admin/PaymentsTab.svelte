@@ -17,7 +17,7 @@
 	let { payments }: Props = $props();
 </script>
 
-<div class="bg-[#0b0b14]/50 border border-white/5 rounded-3xl p-6 space-y-4 w-full">
+<div class="bg-surface-1/50 border border-white/5 rounded-3xl p-6 space-y-4 w-full">
 	<div class="border-b border-white/5 pb-2">
 		<h3 class="text-sm font-bold">Transaction Audit Trail</h3>
 		<p class="text-[10px] text-slate-500 mt-1">Record history of user invoice checkouts</p>

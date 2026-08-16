@@ -50,7 +50,7 @@
 			<h2 class="text-3xl sm:text-4xl font-['Playfair_Display'] text-white">
 				Send us a <span class="italic text-purple-300">message</span>
 			</h2>
-			<p class="text-white/40 text-sm max-w-md mx-auto leading-relaxed">
+			<p class="text-ink-3 text-sm max-w-md mx-auto leading-relaxed">
 				Have a question, feedback, or want to request a new idol? We read every message.
 			</p>
 		</div>
@@ -61,7 +61,7 @@
 						<div class="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold shrink-0 text-[10px]">✓</div>
 						<div class="space-y-0.5">
 							<h4 class="font-bold text-white">Transmission Sent</h4>
-							<p class="text-white/60">Your message has been successfully broadcast to our dashboard. We will respond shortly.</p>
+							<p class="text-ink-2">Your message has been successfully broadcast to our dashboard. We will respond shortly.</p>
 						</div>
 					</div>
 				{/if}
@@ -77,7 +77,7 @@
 
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 					<div class="space-y-2">
-						<label for="contact-name" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Your Name</label>
+						<label for="contact-name" class="text-[10px] font-bold uppercase tracking-widest text-ink-3">Your Name</label>
 						<input
 							id="contact-name"
 							name="name"
@@ -85,11 +85,11 @@
 							placeholder="e.g. Sena"
 							bind:value={name}
 							required
-							class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
+							class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-ink-4 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
 						/>
 					</div>
 					<div class="space-y-2">
-						<label for="contact-email" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Email Address</label>
+						<label for="contact-email" class="text-[10px] font-bold uppercase tracking-widest text-ink-3">Email Address</label>
 						<input
 							id="contact-email"
 							name="email"
@@ -97,29 +97,29 @@
 							placeholder="your@email.com"
 							bind:value={email}
 							required
-							class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
+							class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-ink-4 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
 						/>
 					</div>
 				</div>
 
 				<div class="space-y-2">
-					<label for="contact-subject" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Subject</label>
+					<label for="contact-subject" class="text-[10px] font-bold uppercase tracking-widest text-ink-3">Subject</label>
 					<select
 						id="contact-subject"
 						name="subject"
 						bind:value={subject}
 						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white/80 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
 					>
-						<option value="General Question" class="bg-[#0c0c12]">General Question</option>
-						<option value="Idol Request" class="bg-[#0c0c12]">Request a New Idol</option>
-						<option value="Bug Report" class="bg-[#0c0c12]">Report a Bug</option>
-						<option value="Feedback" class="bg-[#0c0c12]">Feedback & Suggestions</option>
-						<option value="Payment Issue" class="bg-[#0c0c12]">Payment Issue</option>
+						<option value="General Question" class="bg-surface-1">General Question</option>
+						<option value="Idol Request" class="bg-surface-1">Request a New Idol</option>
+						<option value="Bug Report" class="bg-surface-1">Report a Bug</option>
+						<option value="Feedback" class="bg-surface-1">Feedback & Suggestions</option>
+						<option value="Payment Issue" class="bg-surface-1">Payment Issue</option>
 					</select>
 				</div>
 
 				<div class="space-y-2">
-					<label for="contact-message" class="text-[10px] font-bold uppercase tracking-widest text-white/40">Message</label>
+					<label for="contact-message" class="text-[10px] font-bold uppercase tracking-widest text-ink-3">Message</label>
 					<textarea
 						id="contact-message"
 						name="message"
@@ -127,7 +127,7 @@
 						placeholder="Tell us anything — we're listening ✦"
 						bind:value={message}
 						required
-						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200 resize-none"
+						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-ink-4 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200 resize-none"
 					></textarea>
 				</div>
 

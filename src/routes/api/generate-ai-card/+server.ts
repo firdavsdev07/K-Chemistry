@@ -393,8 +393,29 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     }
 
     await alertError("generate-ai-card", e, { userId, idol: fullIdolName, artStyle });
+
+    // Foydalanuvchiga faqat O'ZI TUZATA OLADIGAN xato aniq aytiladi. Qolgan
+    // hollarda umumiy matn qaytadi — Replicate/ichki xato matnini brauzerga
+    // uzatish model nomlari va infratuzilma tafsilotlarini oshkor qiladi.
+    const errMsg = (e instanceof Error ? e.message : String(e)).toLowerCase();
+
+    const isFaceError =
+      errMsg.includes("no face") ||
+      errMsg.includes("no faces") ||
+      errMsg.includes("face detection") ||
+      errMsg.includes("could not find face") ||
+      errMsg.includes("failed to detect");
+
+    let userFriendlyError = "Generation failed. Please try again.";
+    if (isFaceError) {
+      userFriendlyError =
+        "No face detected in your photo. Please upload a clear, front-facing photo of your face.";
+    } else if (errMsg.includes("replicate api error")) {
+      userFriendlyError = "The AI service is currently busy. Please try again in a few moments.";
+    }
+
     return json(
-      { success: false, error: "Generation failed" },
+      { success: false, error: userFriendlyError },
       { status: 502 },
     );
   }

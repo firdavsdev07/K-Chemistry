@@ -13,19 +13,58 @@
 /* 2. Tailwind — after all @imports */
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   SEMANTIC TOKENS (@theme → Tailwind utilities: text-ink-2, bg-space, …)
+   ───────────────────────────────────────────────────────────────────────────
+   NEGA: avval loyihada 274 ta qotib yozilgan hex bor edi va `var(--)` atigi
+   78 marta ishlatilardi — natijada TO'RT xil "qora" yonma-yon yurardi
+   (#080808 / #050507 / #0a0a0f / #0c0c12). Endi fon va matn darajalari shu
+   yerdan boshqariladi.
+
+   MATN DARAJALARI — o'qilishlik uchun ataylab oshirildi. Avval ma'noli
+   ikkilamchi matn `text-white/30` (≈2.3:1 kontrast, WCAG AA dan ancha past)
+   bilan yozilardi; telefonda quyoshda umuman o'qilmasdi. Atmosfera saqlanib
+   qoldi — shunchaki har daraja o'z vazifasiga mos qiymatga ko'chirildi.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@theme {
+  /* Fonlar — eng qorasidan ko'tarilgan sirtlarga qarab */
+  --color-space: #050507;      /* sahifa foni */
+  --color-surface-1: #0b0b12;  /* panel/karta */
+  --color-surface-2: #12121c;  /* panel ustidagi element */
+
+  /* Matn darajalari */
+  --color-ink-1: #ffffff;                      /* asosiy sarlavha/qiymat */
+  --color-ink-2: rgba(255, 255, 255, 0.74);    /* asosiy o'qiladigan matn */
+  --color-ink-3: rgba(255, 255, 255, 0.54);    /* ikkilamchi, hali o'qiladi */
+  --color-ink-4: rgba(255, 255, 255, 0.38);    /* FAQAT dekorativ mikro-yorliq */
+
+  /* Chegaralar */
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-line-strong: rgba(255, 255, 255, 0.16);
+
+  /* Brend akcenti (idol rangi YO'Q joylarda) */
+  --color-cosmic: #a855f7;
+  --color-cosmic-deep: #7c3aed;
+  --color-flare: #ec4899;
+}
+
 /* 3. Base/reset styles inside @layer base so they don't override Tailwind utilities */
 @layer base {
   :root {
-    --bg-primary: #080808;
-    --bg-secondary: #0f0f0f;
+    --bg-primary: #050507;
+    --bg-secondary: #0b0b12;
     --glass-bg: rgba(255, 255, 255, 0.07);
     --glass-border: rgba(255, 255, 255, 0.12);
     --glass-border-hover: rgba(255, 255, 255, 0.22);
     --text-primary: #ffffff;
-    --text-secondary: rgba(255, 255, 255, 0.5);
-    --text-muted: rgba(255, 255, 255, 0.25);
+    --text-secondary: rgba(255, 255, 255, 0.74);
+    --text-muted: rgba(255, 255, 255, 0.54);
     --idol-color: #a855f7;
     --idol-color-rgb: 168, 85, 247;
+    /* Matn uchun kafolatlangan o'qiladigan variant — `applyIdolColor()` uni
+       tanlangan idol rangidan hisoblab qayta yozadi (idol-colors.ts). */
+    --idol-ink: #a855f7;
+    --idol-ink-rgb: 168, 85, 247;
   }
 
   *,
@@ -96,6 +135,59 @@
   .disabled * {
     cursor: not-allowed;
   }
+}
+
+/* ── Tipografik yordamchilar ──────────────────────────────────────────────
+   NEGA: bir xil "kichkina katta harfli yorliq" naqshi loyihada o'nlab marta
+   `text-[8px] text-white/30 uppercase tracking-widest` ko'rinishida qo'lda
+   takrorlangan edi — har safar boshqacha o'lchamda. Bitta sinf qilib qo'yish
+   ham izchillikni, ham o'qilishlikning eng past chegarasini ta'minlaydi.
+   Dekorativ bo'lmagan matn 11px dan pastga tushmaydi. */
+.eyebrow {
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.eyebrow-accent {
+  color: var(--idol-ink);
+}
+
+/* Ikkilamchi tushuntirish matni — kartochka tagidagi izohlar uchun. */
+.meta {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+/* Barmoq uchun qulay minimal nishon (WCAG 2.5.5 ~44px).
+   Vizual o'lcham o'zgarmaydi — faqat bosiladigan maydon kengayadi. */
+.tap-target {
+  position: relative;
+}
+.tap-target::after {
+  content: '';
+  position: absolute;
+  inset: 50% 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+/* Natija sahifasining bosqichma-bosqich ochilishi (REVEAL → IDENTITY → …).
+   Har blok o'z navbatida chiqadi, shuning uchun ko'z tartibni tabiiy o'qiydi. */
+.reveal {
+  opacity: 0;
+  animation: reveal-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--ri, 0) * 110ms);
+}
+
+@keyframes reveal-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* 4. Custom utility classes — intentionally outside @layer so they reliably override Tailwind when mixed */

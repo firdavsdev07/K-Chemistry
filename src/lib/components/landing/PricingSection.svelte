@@ -12,7 +12,7 @@
 	<div class="w-full max-w-6xl mx-auto space-y-16">
 		
 		<div class="text-center space-y-4">
-			<p class="text-white/20 text-[10px] uppercase tracking-[0.3em]">Pricing Plans</p>
+			<p class="text-ink-4 text-[10px] uppercase tracking-[0.3em]">Pricing Plans</p>
 			<h2 class="text-3xl sm:text-5xl font-['Playfair_Display'] text-white">
 				Choose your <span class="italic text-purple-300">cosmic path</span>
 			</h2>
@@ -22,7 +22,7 @@
 		<div class="rounded-3xl bg-white/[0.01] border border-white/5 p-8 flex flex-col md:flex-row items-center justify-between gap-8 hover:border-purple-500/10 transition-all duration-300">
 			<div class="space-y-4 text-left">
 				<div class="flex items-center gap-3">
-					<span class="px-3 py-1 rounded-full bg-white/5 text-white/40 text-[9px] font-bold tracking-wider uppercase">✦ Free Plan</span>
+					<span class="px-3 py-1 rounded-full bg-white/5 text-ink-3 text-[9px] font-bold tracking-wider uppercase">✦ Free Plan</span>
 					<div class="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1 text-amber-400 font-mono font-bold text-xs select-none">
 						<svg width="12" height="12" viewBox="0 0 24 24" class="animate-pulse">
 							<circle cx="12" cy="12" r="10" fill="url(#coinGradFree2)" stroke="#f59e0b" stroke-width="1.5"/>
@@ -38,7 +38,7 @@
 					</div>
 				</div>
 				<h3 class="text-2xl font-bold text-white">Starlight Trial</h3>
-				<p class="text-xs text-white/50 max-w-xl leading-relaxed">
+				<p class="text-xs text-ink-2 max-w-xl leading-relaxed">
 					Try out K-Chemistry and create your first AI Solo or Duo card. Best way to test matching compatibility.
 				</p>
 				
@@ -84,7 +84,7 @@
 							
 							<div class="flex items-baseline gap-1 mb-6">
 								<span class="text-3xl font-bold text-white">${tier.price}</span>
-								<span class="text-white/40 text-xs">/ month</span>
+								<span class="text-ink-3 text-xs">/ month</span>
 							</div>
 
 							<!-- Glowing Coin Credit Value -->

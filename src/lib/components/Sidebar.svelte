@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { userStore } from '$lib/stores/user';
 	import PricingModal from '$lib/components/PricingModal.svelte';
+	import { planLabel } from '$lib/utils/plan';
 
 	import { goto } from '$app/navigation';
 
@@ -14,6 +15,8 @@
 	// o'rtasida umumiy bo'lib, sessiyani oqizib yuborardi.
 	const user = $derived($page.data.user ?? $userStore.user);
 	const isPremium = $derived($page.data.isPremium ?? $userStore.isPremium);
+	const planTier = $derived($page.data.planTier ?? 'free');
+	const membershipLabel = $derived(planLabel(planTier, $page.data.tiers));
 
 	let showPricingModal = $state(false);
 
@@ -125,7 +128,7 @@
 	</div>
 
 	<!-- Navigation -->
-	<nav class="flex-1 px-3 pt-4 pb-2 space-y-0.5 overflow-y-auto scrollbar-hide">
+	<nav class="flex-1 px-3 pt-4 pb-2 space-y-0.5 overflow-y-auto scrollbar-hide" aria-label="Main">
 		{#each navItems as item}
 			<a
 				href={item.href}
@@ -153,8 +156,8 @@
 					<span class="text-purple-400 text-xs">✦</span>
 					<span class="text-white text-xs font-bold">Go Cosmic</span>
 				</div>
-				<p class="text-white/40 text-[10px] leading-relaxed mb-3">Unlock AI Studio & deep cosmic insights</p>
-				<button onclick={() => (showPricingModal = true)} class="cursor-pointer w-full py-2 rounded-lg text-[11px] font-bold text-white transition-all hover:brightness-110 active:scale-95" style="background: linear-gradient(135deg, #7c3aed, #ec4899);">
+				<p class="text-ink-3 text-xs leading-relaxed mb-3">Unlock AI Studio & deep cosmic insights</p>
+				<button onclick={() => (showPricingModal = true)} class="cursor-pointer w-full min-h-[40px] py-2.5 rounded-lg text-xs font-bold text-white transition-all hover:brightness-110 active:scale-95" style="background: linear-gradient(135deg, var(--color-cosmic-deep), var(--color-flare));">
 					Upgrade
 				</button>
 			</div>
@@ -164,50 +167,51 @@
 		{#if user}
 			<div class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
 				<div class="flex items-center gap-2.5 min-w-0">
-					<div class="relative w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 border bg-white/5 {isPremium ? 'border-purple-500/40 shadow-[0_0_8px_rgba(168,85,247,0.2)]' : 'border-white/10'}">
+					<div class="relative w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border bg-white/5 {isPremium ? 'border-purple-500/40 shadow-[0_0_8px_rgba(168,85,247,0.2)]' : 'border-white/10'}">
 						{initials}
 						{#if isPremium}
-							<span class="absolute -top-0.5 -right-0.5 text-[8px] text-purple-400">✦</span>
+							<span class="absolute -top-0.5 -right-0.5 text-[10px] text-cosmic" aria-hidden="true">✦</span>
 						{/if}
 					</div>
 					<div class="min-w-0">
-						<p class="text-white text-xs font-bold truncate tracking-wide">{displayName}</p>
-						<p class="text-[9px] font-semibold mt-0.5 {isPremium ? 'text-purple-400' : 'text-white/30'}">
-							{isPremium ? 'Cosmic Member' : 'Free Plan'}
+						<p class="text-white text-[13px] font-bold truncate tracking-wide">{displayName}</p>
+						<p class="text-[11px] font-semibold mt-0.5 {isPremium ? 'text-cosmic' : 'text-ink-3'}">
+							{isPremium ? membershipLabel : 'Free Plan'}
 						</p>
 					</div>
 				</div>
 				
 				<form method="POST" action="/auth/logout" class="flex shrink-0">
-					<button type="submit" aria-label="Sign Out" class="cursor-pointer p-1.5 rounded-lg text-white/30 hover:text-white/70 hover:bg-white/5 transition-all">
-						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+					<button type="submit" aria-label="Sign out" title="Sign out" class="cursor-pointer w-9 h-9 flex items-center justify-center rounded-lg text-ink-3 hover:text-white hover:bg-white/5 transition-all">
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
 					</button>
 				</form>
 			</div>
 		{:else}
-			<a href="/auth" class="cursor-pointer w-full py-2 rounded-xl text-xs font-bold text-white transition-all hover:brightness-110 active:scale-95 flex items-center justify-center" style="background: linear-gradient(135deg, #7c3aed, #a855f7);">
+			<a href="/auth" class="cursor-pointer w-full min-h-[44px] py-2.5 rounded-xl text-[13px] font-bold text-white transition-all hover:brightness-110 active:scale-95 flex items-center justify-center" style="background: linear-gradient(135deg, var(--color-cosmic-deep), var(--color-cosmic));">
 				Sign In
 			</a>
 		{/if}
 
 		<!-- Huquqiy havolalar: ilova yuz rasmlarini saqlaydi, shuning uchun
 		     Privacy Policy har sahifadan yetib boradigan bo'lishi kerak -->
-		<nav class="flex items-center justify-center gap-2 pt-1 text-[9px]">
-			<a href="/privacy" class="text-white/25 hover:text-white/60 transition-colors">Privacy</a>
-			<span class="text-white/10">·</span>
-			<a href="/terms" class="text-white/25 hover:text-white/60 transition-colors">Terms</a>
+		<nav class="flex items-center justify-center gap-2.5 pt-1 text-[11px]" aria-label="Legal">
+			<a href="/privacy" class="text-ink-4 hover:text-ink-2 transition-colors py-1">Privacy</a>
+			<span class="text-white/12" aria-hidden="true">·</span>
+			<a href="/terms" class="text-ink-4 hover:text-ink-2 transition-colors py-1">Terms</a>
 		</nav>
 	</div>
 </aside>
 
 <!-- ─── MOBILE BOTTOM BAR ─── -->
-<nav class="flex md:hidden fixed bottom-0 left-0 right-0 z-40 mobile-bar">
+<nav class="flex md:hidden fixed bottom-0 left-0 right-0 z-40 mobile-bar" aria-label="Main">
 	{#each navItems as item}
 		<a
 			href={item.href}
 			onclick={(e) => handleNavClick(e, item)}
 			class="mobile-item"
 			class:active={isActive(item.href)}
+			aria-current={isActive(item.href) ? 'page' : undefined}
 		>
 			<div class="mobile-icon">{@render navIcon(item.icon)}</div>
 			<span class="mobile-label">{item.short}</span>
@@ -230,9 +234,13 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
+		/* 44px minimal balandlik — barmoq va sichqoncha uchun bir xil qulay */
+		min-height: 44px;
 		padding: 10px 14px;
 		border-radius: 12px;
-		color: rgba(255, 255, 255, 0.38);
+		/* Avval 0.38 edi: faol bo'lmagan navigatsiya deyarli o'qilmasdi va
+		   "qayerdaman?" savoliga javob bermasdi. */
+		color: rgba(255, 255, 255, 0.58);
 		transition: all 0.2s ease;
 		text-decoration: none;
 	}
@@ -267,10 +275,10 @@
 	}
 
 	.pro-badge {
-		font-size: 9px;
+		font-size: 10px;
 		font-weight: 700;
 		letter-spacing: 0.1em;
-		padding: 2px 6px;
+		padding: 3px 7px;
 		border-radius: 6px;
 		background: rgba(168, 85, 247, 0.15);
 		color: #a855f7;
@@ -298,9 +306,11 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 4px;
-		padding: 10px 4px 6px;
-		color: rgba(255, 255, 255, 0.35);
+		gap: 5px;
+		/* 52px — bosh barmoq uchun qulay nishon (avval ~44px va yorlig'i 10px edi) */
+		min-height: 52px;
+		padding: 9px 4px 7px;
+		color: rgba(255, 255, 255, 0.55);
 		text-decoration: none;
 		position: relative;
 		transition: color 0.2s ease;
@@ -309,14 +319,14 @@
 		color: #a855f7;
 	}
 	.mobile-icon {
-		width: 20px;
-		height: 20px;
+		width: 22px;
+		height: 22px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 	}
 	.mobile-label {
-		font-size: 10px;
+		font-size: 11px;
 		font-weight: 600;
 		letter-spacing: 0.02em;
 	}

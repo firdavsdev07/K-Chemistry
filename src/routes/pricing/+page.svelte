@@ -103,7 +103,7 @@
 		<h1 class="text-4xl md:text-5xl font-bold tracking-tight text-white font-['Playfair_Display']">
 			Choose Your Cosmic Path
 		</h1>
-		<p class="text-white/40 text-sm max-w-md mx-auto">Unlock the full power of K-Chemistry to get deeper chemistry analysis and custom AI trading cards.</p>
+		<p class="text-ink-3 text-sm max-w-md mx-auto">Unlock the full power of K-Chemistry to get deeper chemistry analysis and custom AI trading cards.</p>
 	</div>
 
 	<!-- Plans Comparison Cards -->
@@ -113,7 +113,7 @@
 		<div class="rounded-3xl bg-white/[0.01] border border-white/5 p-8 flex flex-col md:flex-row items-center justify-between gap-8 hover:border-purple-500/10 transition-all duration-300">
 			<div class="space-y-4 text-left">
 				<div class="flex items-center gap-3">
-					<span class="px-3 py-1 rounded-full bg-white/5 text-white/40 text-[9px] font-bold tracking-wider uppercase">✦ Free Plan</span>
+					<span class="px-3 py-1 rounded-full bg-white/5 text-ink-3 text-[9px] font-bold tracking-wider uppercase">✦ Free Plan</span>
 					<div class="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1 text-amber-400 font-mono font-bold text-xs select-none">
 						<svg width="12" height="12" viewBox="0 0 24 24" class="animate-pulse">
 							<circle cx="12" cy="12" r="10" fill="url(#coinGradFreePricing)" stroke="#f59e0b" stroke-width="1.5"/>
@@ -129,7 +129,7 @@
 					</div>
 				</div>
 				<h3 class="text-2xl font-bold text-white font-['Playfair_Display']">Starlight Trial</h3>
-				<p class="text-xs text-white/50 max-w-xl leading-relaxed">
+				<p class="text-xs text-ink-2 max-w-xl leading-relaxed">
 					Try out K-Chemistry and create your first AI Solo or Duo card. Best way to test matching compatibility.
 				</p>
 				
@@ -174,7 +174,7 @@
 						
 						<div class="flex items-baseline gap-1 mb-6">
 							<span class="text-3xl font-bold text-white">${tier.price}</span>
-							<span class="text-white/40 text-xs">/ month</span>
+							<span class="text-ink-3 text-xs">/ month</span>
 						</div>
 
 						<!-- Glowing Coin Credit Value -->
@@ -275,13 +275,13 @@
 						class="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none"
 					>
 						<span class="text-sm font-bold text-white/80">{faq.q}</span>
-						<span class="text-white/40 transition-transform duration-200 {activeFaq === index ? 'rotate-180 text-purple-400' : ''}">
+						<span class="text-ink-3 transition-transform duration-200 {activeFaq === index ? 'rotate-180 text-purple-400' : ''}">
 							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
 						</span>
 					</button>
 					
 					{#if activeFaq === index}
-						<div class="px-6 pb-5 text-xs text-white/50 leading-relaxed border-t border-white/5 pt-4">
+						<div class="px-6 pb-5 text-xs text-ink-2 leading-relaxed border-t border-white/5 pt-4">
 							{faq.a}
 						</div>
 					{/if}

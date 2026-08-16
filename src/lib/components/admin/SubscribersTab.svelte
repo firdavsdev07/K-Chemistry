@@ -52,7 +52,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start w-full">
 	<!-- User list Directory table (lg:col-span-8) -->
-	<div class="lg:col-span-8 bg-[#0b0b14]/50 border border-white/5 rounded-3xl p-6 space-y-4">
+	<div class="lg:col-span-8 bg-surface-1/50 border border-white/5 rounded-3xl p-6 space-y-4">
 		<div class="flex items-center justify-between gap-4 flex-wrap pb-2 border-b border-white/5">
 			<h3 class="text-sm font-bold tracking-tight">Active Profiles Directory</h3>
 			<div class="relative w-full sm:w-60">
@@ -108,7 +108,7 @@
 	</div>
 
 	<!-- Gift Credits Manager (lg:col-span-4) -->
-	<div id="gift-form-card" class="lg:col-span-4 bg-[#0b0b14]/50 border border-white/5 rounded-3xl p-6 space-y-4">
+	<div id="gift-form-card" class="lg:col-span-4 bg-surface-1/50 border border-white/5 rounded-3xl p-6 space-y-4">
 		<div class="border-b border-white/5 pb-2">
 			<h4 class="text-sm font-bold">Manual Credit Dispenser</h4>
 			<p class="text-[10px] text-slate-500 mt-1">Dispense credits directly to any verified user account.</p>

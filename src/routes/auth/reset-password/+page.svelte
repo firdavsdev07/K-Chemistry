@@ -44,7 +44,7 @@
 
 	<AudioPlayer />
 
-	<div class="relative z-10 w-full max-w-md p-6 rounded-2xl bg-[#09090f]/90 border border-purple-500/20 backdrop-blur-xl text-center space-y-6 shadow-2xl">
+	<div class="relative z-10 w-full max-w-md p-6 rounded-2xl bg-surface-1/90 border border-purple-500/20 backdrop-blur-xl text-center space-y-6 shadow-2xl">
 		<!-- Star/Orbit Icon -->
 		<div class="relative flex items-center justify-center mx-auto w-14 h-14 rounded-full bg-purple-500/10 border border-purple-500/30 shadow-inner">
 			<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="url(#cosmicResetIcon)" stroke-width="2" class="animate-pulse">
@@ -64,7 +64,7 @@
 			<h2 class="text-2xl font-bold tracking-tight text-white font-['Playfair_Display']">
 				Calibrate Password
 			</h2>
-			<p class="text-white/50 text-xs leading-relaxed max-w-sm mx-auto">
+			<p class="text-ink-2 text-xs leading-relaxed max-w-sm mx-auto">
 				Establish your new secure access credentials to reconnect with the cosmic matrix.
 			</p>
 		</div>
@@ -91,7 +91,7 @@
 			<!-- Reset Password Form -->
 			<form method="POST" use:enhance class="space-y-4 text-left">
 				<div class="space-y-1.5">
-					<label for="new-password" class="text-[9px] font-bold uppercase tracking-widest text-white/40">New Password</label>
+					<label for="new-password" class="text-[9px] font-bold uppercase tracking-widest text-ink-3">New Password</label>
 					<input
 						id="new-password"
 						name="password"
@@ -99,19 +99,19 @@
 						placeholder="••••••••"
 						bind:value={password}
 						required
-						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
+						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-ink-4 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
 					/>
 				</div>
 
 				<div class="space-y-1.5">
-					<label for="confirm-password" class="text-[9px] font-bold uppercase tracking-widest text-white/40">Confirm New Password</label>
+					<label for="confirm-password" class="text-[9px] font-bold uppercase tracking-widest text-ink-3">Confirm New Password</label>
 					<input
 						id="confirm-password"
 						type="password"
 						placeholder="••••••••"
 						bind:value={confirmPassword}
 						required
-						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-white/20 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
+						class="w-full bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-ink-4 focus:outline-none focus:border-purple-500/50 focus:bg-white/[0.05] transition-all duration-200"
 					/>
 				</div>
 
@@ -133,7 +133,7 @@
 		{/if}
 
 		<!-- Footer -->
-		<p class="text-[9px] text-white/30 tracking-wider">
+		<p class="text-[9px] text-ink-3 tracking-wider">
 			Secured connection via Cosmic Security System.
 		</p>
 	</div>
