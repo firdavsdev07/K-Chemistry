@@ -48,7 +48,7 @@
 				</li>
 				<li>
 					<strong>Payment records</strong> — order ID, amount, currency and status. We never see
-					or store your card details; payments are handled entirely by Lemon Squeezy.
+					or store your card details; payments are handled entirely by Paddle.
 				</li>
 			</ul>
 

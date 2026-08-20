@@ -4,8 +4,8 @@ import { getSupabaseAdmin } from '$lib/server/supabase';
 import { dev } from '$app/environment';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	// FAQAT lokal dev serverida. Avval bu gate "LEMON_SQUEEZY_API_KEY hali
-	// placeholder'mi" degan tekshiruvga tayanardi — LS sozlanmagan holda prodga
+	// FAQAT lokal dev serverida. Avval bu gate payment-provider kaliti hali
+	// placeholder'mi degan tekshiruvga tayanardi — provider sozlanmagan holda prodga
 	// chiqilsa endpoint ochiq qolib, istalgan foydalanuvchi o'ziga bepul premium
 	// + kredit yozib olardi. `dev` build vaqtida false bo'ladi, chetlab bo'lmaydi.
 	if (!dev) throw error(404, 'Not found');
@@ -20,6 +20,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	premiumUntil.setFullYear(premiumUntil.getFullYear() + 50);
 
 	const tierCredits: Record<string, number> = {
+		test: 10,
 		cosmic: 250,
 		supernova: 750,
 		galaxy: 2000

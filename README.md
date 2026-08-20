@@ -20,7 +20,7 @@ yaratishi mumkin.
 | Matnli AI | Azure OpenAI — `gpt-4o` |
 | Rasm AI | Replicate — `fofr/face-to-many` (InstantID) |
 | Rasm ishlash | sharp (SVG → PNG/WebP, kompozitsiya) |
-| To'lov | Lemon Squeezy (merchant of record) |
+| To'lov | Paddle Billing (merchant of record) |
 | Deploy | Vercel (`adapter-vercel`) |
 
 ## Boshlash
@@ -66,15 +66,74 @@ ulanishi yo'q, faqat REST kalitlari).
 | `009_fix_profiles_rls.sql` | **Billing ustunlarini himoyalash + atomik kredit RPC** |
 | `010_rate_limits.sql` | Serverless'da ishlaydigan rate limit |
 | `011_verify_mv_ids.sql` | Soxta `youtube_mv_id` larni tozalash |
+| `012_revoke_credits_on_refund.sql` | Legacy refund kredit himoyasi |
+| `013_fix_signup_trigger.sql` | Signup profil triggerini tiklash |
+| `014_ai_cards_storage_rls.sql` | AI kartalar uchun Storage RLS |
+| `015_close_anon_test_insert.sql` | Anonim test insertini yopish |
+| `016_showcase.sql` | Ommaviy showcase sxemasi |
+| `017_monthly_subscription_credits.sql` | Oylik kreditni jamlamasdan yangilash |
+| `018_paddle_billing.sql` | Paddle ID'lari va atomik transaction fulfillment |
 
-**009, 010, 011 hali qo'llanmagan bo'lsa — birinchi navbatda o'shalarni
-qo'llang.** 009 paywall'ni ochiq qoldiradigan RLS teshigini yopadi.
+Migratsiyalarni raqam tartibida qo'llang. Paddle checkout/webhook'ni yoqishdan
+oldin `018_paddle_billing.sql` qo'llangan bo'lishi shart.
+
+## Paddle Billing
+
+Avval [Paddle Sandbox](https://sandbox-vendors.paddle.com/) bilan ishlang.
+Sandbox va Live kataloglari, API key'lari, client tokenlari va webhook
+destination'lari bir-biridan butunlay alohida.
+
+1. Paddle → **Catalog → Products** da har bir tarif uchun product yarating.
+2. Har product ichida USD monthly recurring price yarating.
+3. Price ID'larini (`pri_...`) `PADDLE_PRICE_COSMIC`,
+   `PADDLE_PRICE_SUPERNOVA`, `PADDLE_PRICE_GALAXY` ga yozing.
+4. To'lov oqimini tekshirish uchun alohida **Payment Test** product va `$1/month`
+   price yarating; ID'ni `PADDLE_PRICE_TEST` ga yozing.
+5. Test tarifini `/pricing` sahifasida vaqtincha ko'rsatish uchun
+   `PADDLE_TEST_TIER_ENABLED=true` qiling. Sinov tugagach `false` ga qaytaring.
+6. **Developer tools → Authentication → Client-side tokens** da sandbox va
+   live uchun alohida client-side token yarating; qiymatni
+   `PUBLIC_PADDLE_CLIENT_TOKEN` ga yozing (bu token brauzerga ochiq bo'lishi
+   mumkin — API key emas).
+7. **Checkout → Checkout settings** da default payment link sifatida
+   `<PUBLIC_APP_URL>/pay` ni belgilang — bu Paddle.js'ni yuklab overlay
+   checkout'ni ochadigan sahifa (`src/routes/pay`). Sandbox localhost/test
+   URL'ni qabul qiladi; Live uchun production domain approval talab qilinadi.
+8. **Developer tools → Notifications** da destination URL'ni
+   `https://<domain>/api/payment` qilib yarating va secret'ni
+   `PADDLE_WEBHOOK_SECRET` da saqlang.
+
+Kerakli webhook eventlari:
+
+- `transaction.completed` — to'lovni tasdiqlaydi va kreditni atomik yangilaydi;
+- `subscription.created`, `subscription.activated`, `subscription.updated` —
+  obuna muddatini sinxronlaydi;
+- `subscription.canceled` — to'langan davr oxirigacha kirishni saqlaydi;
+- `subscription.past_due` — dunning holatini ogohlantiradi, kredit bermaydi.
+
+Sandbox konfiguratsiyasi:
+
+```sh
+PADDLE_ENV=sandbox
+PADDLE_API_KEY=pdl_sdbx_apikey_...
+PADDLE_WEBHOOK_SECRET=pdl_ntfset_...
+PUBLIC_PADDLE_CLIENT_TOKEN=test_...
+PADDLE_PRICE_TEST=pri_...
+PADDLE_TEST_TIER_ENABLED=true
+```
+
+Live'ga o'tishda `PADDLE_ENV=live` va faqat Live katalogidan olingan key/price
+ID'larini ishlating. `$1` Live sinovi haqiqiy moliyaviy transaction hisoblanadi;
+sinov tugagach test tarifini UI'dan o'chiring.
 
 ## Arxitektura eslatmalari
 
 - **Kredit = 10 birlik bitta AI karta.** Kredit generatsiyadan OLDIN atomik
   ravishda band qilinadi (`consume_ai_credits`), xato bo'lsa qaytariladi
   (`refund_ai_credits`) — poyga ham, muvaffaqiyatsiz urinish uchun to'lov ham yo'q.
+- **Paddle fulfillment** faqat `transaction.completed` da bajariladi.
+  `fulfill_paddle_transaction` RPC payment yozuvi va oylik kredit resetini bitta
+  DB transaction ichida bajaradi; takroriy webhook kreditni ikki marta bermaydi.
 - **Billing ustunlari** (`is_premium`, `premium_until`, `ai_credits`,
   `plan_tier`) faqat `service_role` orqali yoziladi. Ustun darajasidagi GRANT +
   trigger bilan qo'riqlangan (009).

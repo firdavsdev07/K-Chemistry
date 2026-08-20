@@ -155,6 +155,8 @@ export type Database = {
 					id: string;
 					user_id: string | null;
 					lemon_squeezy_id: string | null;
+					paddle_transaction_id: string | null;
+					paddle_subscription_id: string | null;
 					order_id: string | null;
 					status: string;
 					amount: number | null;
@@ -165,6 +167,8 @@ export type Database = {
 					id?: string;
 					user_id?: string | null;
 					lemon_squeezy_id?: string | null;
+					paddle_transaction_id?: string | null;
+					paddle_subscription_id?: string | null;
 					order_id?: string | null;
 					status: string;
 					amount?: number | null;
@@ -175,6 +179,8 @@ export type Database = {
 					id?: string;
 					user_id?: string | null;
 					lemon_squeezy_id?: string | null;
+					paddle_transaction_id?: string | null;
+					paddle_subscription_id?: string | null;
 					order_id?: string | null;
 					status?: string;
 					amount?: number | null;
@@ -265,6 +271,20 @@ export type Database = {
 					p_premium_until: string | null;
 				};
 				Returns: number | null;
+			};
+			/** 018 — Paddle webhook (service-layer chaqiruv tartibi): transaction'ni atomik yozadi + fulfil bo'lsa kreditni tenglashtiradi */
+			fulfill_paddle_transaction: {
+				Args: {
+					p_user_id: string;
+					p_transaction_id: string;
+					p_subscription_id: string | null;
+					p_amount: number | null;
+					p_currency: string | null;
+					p_tier: string | null;
+					p_credits: number;
+					p_premium_until: string | null;
+				};
+				Returns: boolean;
 			};
 			/** 010 — serverless'da ishlaydigan rate limit hisoblagichi */
 			check_rate_limit: {

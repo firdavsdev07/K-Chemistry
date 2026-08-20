@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
-import { checkIsPremium } from '$lib/server/premium';
 import { cached, CACHE_5MIN } from '$lib/server/cache';
+import { loadTiers } from '$lib/server/tiers';
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const parentData = await parent();
@@ -22,25 +22,16 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		config[row.key] = row.value;
 	}
 
-	const rawPricing = config.pricing_tiers ?? [
-		{ id: 'cosmic', name: 'Cosmic Pass', price: 3.99, credits: 250, badge: 'Popular' },
-		{ id: 'supernova', name: 'Pro Fan Pass', price: 7.99, credits: 750, badge: 'Best Value' },
-		{ id: 'galaxy', name: 'VIP Galaxy Pass', price: 14.99, credits: 2000, badge: 'VIP' }
-	];
-
-	const pricingTiers = rawPricing.map((t: any) => {
-		let credits = t.credits;
-		if (credits === 25) credits = 250;
-		if (credits === 75) credits = 750;
-		if (credits === 200) credits = 2000;
-		return { ...t, credits };
-	});
-
 	const activeDiscount = config.active_discount ?? {
 		cosmic: { code: 'COSMIC20', percentage: 20, expires_at: '', enabled: false },
 		supernova: { code: 'SUPER30', percentage: 30, expires_at: '', enabled: false },
 		galaxy: { code: 'GALAXY50', percentage: 50, expires_at: '', enabled: false }
 	};
+
+	// pricing_tiers/normalizatsiya loadTiers()'da bir joyda — admin panel bilan
+	// bir xil manba. PADDLE_TEST_TIER_ENABLED='true' bo'lsa shu yerda Test
+	// tarifi ham qo'shilib keladi, aks holda ro'yxat o'zgarmaydi.
+	const pricingTiers = await loadTiers();
 
 	return {
 		isPremium,

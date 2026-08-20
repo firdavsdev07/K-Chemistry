@@ -8,6 +8,7 @@
 	const tierId = $derived(page.url.searchParams.get('tierId') || 'cosmic');
 
 	const TIER_METADATA: Record<string, { name: string; price: string; credits: number }> = {
+		test: { name: 'Payment Test', price: '$1.00', credits: 10 },
 		cosmic: { name: 'Cosmic Pass', price: '$3.99', credits: 250 },
 		supernova: { name: 'Pro Fan Pass', price: '$7.99', credits: 750 },
 		galaxy: { name: 'VIP Galaxy Pass', price: '$14.99', credits: 2000 }
@@ -80,7 +81,7 @@
 				Test Payment
 			</h1>
 			<p class="text-ink-3 text-sm text-center mb-6 leading-relaxed">
-				Haqiqiy Lemon Squeezy sozlanmagan.<br>Ushbu tugma premiumni to'g'ridan-to'g'ri faollashtiradi.
+				Haqiqiy Paddle sozlanmagan.<br>Ushbu tugma premiumni to'g'ridan-to'g'ri faollashtiradi.
 			</p>
 
 			<!-- Fake order summary -->

@@ -48,6 +48,8 @@
 		id: string;
 		user_name: string;
 		order_id: string | null;
+		paddle_transaction_id: string | null;
+		paddle_subscription_id: string | null;
 		lemon_squeezy_id: string | null;
 		status: string;
 		amount: number | null;

@@ -22,6 +22,14 @@ export const DEFAULT_TIERS: PricingTier[] = [
 ];
 
 /**
+ * Paddle sandbox/live integratsiyasini sinash uchun ochiq tarif. Odatda
+ * DEFAULT_TIERS/pricing_tiers'da yo'q. UI ham, checkout endpoint ham faqat
+ * PADDLE_TEST_TIER_ENABLED='true' bo'lsa uni tan oladi — aks holda yashirin
+ * tier ID orqali $1 premium olish yo'li ochiq qolmasligi kerak.
+ */
+export const TEST_TIER: PricingTier = { id: 'test', name: 'Payment Test', price: 1, credits: 10 };
+
+/**
  * Admin panelning eski versiyasi kreditni "rasm soni" sifatida saqlagan
  * (25/75/200), yangisi esa haqiqiy kredit sifatida (250/750/2000, 10 kredit =
  * 1 rasm). /pricing sahifasi ham xuddi shu normalizatsiyani qiladi — bu yerda
@@ -36,6 +44,7 @@ function normalizeCredits(credits: number): number {
 }
 
 export async function loadTiers(): Promise<PricingTier[]> {
+	let tiers: PricingTier[];
 	try {
 		const db = getSupabaseAdmin();
 		const rows = await cached('app-config', CACHE_5MIN, async () => {
@@ -44,31 +53,46 @@ export async function loadTiers(): Promise<PricingTier[]> {
 		});
 
 		const raw = rows.find((r) => r.key === 'pricing_tiers')?.value as PricingTier[] | undefined;
-		if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_TIERS;
-
-		return raw.map((t) => ({ ...t, credits: normalizeCredits(Number(t.credits) || 0) }));
+		tiers =
+			!Array.isArray(raw) || raw.length === 0
+				? DEFAULT_TIERS
+				: raw.map((t) => ({ ...t, credits: normalizeCredits(Number(t.credits) || 0) }));
 	} catch (e) {
 		console.error('[tiers] app_config o‘qib bo‘lmadi, zaxira tariflar ishlatiladi:', e);
-		return DEFAULT_TIERS;
+		tiers = DEFAULT_TIERS;
 	}
+
+	// PADDLE_TEST_TIER_ENABLED aniq 'true' bo'lsagina Test tarifi ro'yxatga
+	// qo'shiladi — sandboxda checkout'ni /pricing orqali sinash, live'da esa
+	// faqat vaqtinchalik yoqilganda ko'rsatish uchun. Agar tarif app_config
+	// ichida allaqachon bo'lsa (masalan admin qo'lda qo'shsa) qayta qo'shilmaydi.
+	if (env.PADDLE_TEST_TIER_ENABLED === 'true' && !tiers.some((t) => t.id === TEST_TIER.id)) {
+		return [...tiers, TEST_TIER];
+	}
+
+	return tiers;
 }
 
 export async function getTier(tierId: string): Promise<PricingTier | null> {
+	if (tierId === TEST_TIER.id) {
+		return env.PADDLE_TEST_TIER_ENABLED === 'true' ? TEST_TIER : null;
+	}
 	const tiers = await loadTiers();
 	return tiers.find((t) => t.id === tierId) ?? null;
 }
 
 /**
- * Tarif uchun Lemon Squeezy variant ID. Zaxira mantiq ataylab yo'q: sozlanmagan
- * tarif null qaytaradi va checkout ochilmaydi, chunki umumiy VARIANT_ID ga
- * tushish qimmat tarifni arzon narxda sotib yuborardi (tier_id custom_data'da
- * ketgani uchun kredit to'liq yozilardi).
+ * Tarif uchun Paddle recurring price ID (`pri_...`). Zaxira mantiq ataylab
+ * yo'q: sozlanmagan tarif null qaytaradi va checkout ochilmaydi, chunki umumiy
+ * PRICE_ID'ga tushish qimmat tarifni arzon narxda sotib yuborardi (tier_id
+ * custom_data'da ketgani uchun kredit to'liq yozilardi).
  */
-export function variantIdFor(tierId: string): string | null {
+export function paddlePriceIdFor(tierId: string): string | null {
 	const perTier: Record<string, string | undefined> = {
-		cosmic: env.LEMON_SQUEEZY_VARIANT_COSMIC,
-		supernova: env.LEMON_SQUEEZY_VARIANT_SUPERNOVA,
-		galaxy: env.LEMON_SQUEEZY_VARIANT_GALAXY
+		cosmic: env.PADDLE_PRICE_COSMIC,
+		supernova: env.PADDLE_PRICE_SUPERNOVA,
+		galaxy: env.PADDLE_PRICE_GALAXY,
+		test: env.PADDLE_PRICE_TEST
 	};
 
 	const specific = perTier[tierId];

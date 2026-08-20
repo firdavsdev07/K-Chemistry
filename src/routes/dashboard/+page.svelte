@@ -39,7 +39,7 @@
 	const profile = $derived(data.profile);
 	const tests = $derived(data.tests);
 
-	// LS brauzerni to'lovdan ~2s keyin qaytaradi, kredit yozadigan webhook esa
+	// Paddle checkout brauzerni tez qaytarishi, kredit yozadigan webhook esa
 	// ~30s kechikadi — oradagi vaqtda eski balans ko'rinmasin uchun kutish holati.
 	let activating = $state(false);
 	let activationTimedOut = $state(false);

@@ -78,7 +78,7 @@
 				</li>
 				<li>Credits have no cash value and cannot be transferred or exchanged.</li>
 				<li>
-					Payments are processed by <strong>Lemon Squeezy</strong>, which acts as merchant of
+					Payments are processed by <strong>Paddle</strong>, which acts as merchant of
 					record. Their terms apply to the transaction itself.
 				</li>
 			</ul>

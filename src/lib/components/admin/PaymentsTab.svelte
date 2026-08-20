@@ -3,6 +3,8 @@
 		id: string;
 		user_name: string;
 		order_id: string | null;
+		paddle_transaction_id: string | null;
+		paddle_subscription_id: string | null;
 		lemon_squeezy_id: string | null;
 		status: string;
 		amount: number | null;
@@ -28,7 +30,7 @@
 			<thead>
 				<tr class="border-b border-white/15 text-slate-500 font-mono">
 					<th class="py-3 px-2 font-medium">User profile</th>
-					<th class="py-3 px-2 font-medium">Order ID</th>
+					<th class="py-3 px-2 font-medium">Transaction ID</th>
 					<th class="py-3 px-2 text-center font-medium">Status</th>
 					<th class="py-3 px-2 text-center font-medium">Amount</th>
 					<th class="py-3 px-2 text-right font-medium">Timestamp</th>
@@ -38,7 +40,7 @@
 				{#each payments as payment}
 					<tr class="border-b border-white/5 hover:bg-white/[0.01] transition-colors">
 						<td class="py-3.5 px-2 font-semibold truncate max-w-[120px]">{payment.user_name}</td>
-						<td class="py-3.5 px-2 text-slate-400 font-mono truncate max-w-[120px]">{payment.order_id || payment.lemon_squeezy_id || 'N/A'}</td>
+						<td class="py-3.5 px-2 text-slate-400 font-mono truncate max-w-[120px]">{payment.paddle_transaction_id || payment.lemon_squeezy_id || payment.order_id || 'N/A'}</td>
 						<td class="py-3.5 px-2 text-center">
 							<span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider {payment.status === 'paid' || payment.status === 'completed' || payment.status === 'active' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}">
 								{payment.status}

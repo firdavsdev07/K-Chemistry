@@ -1,238 +1,180 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { verifyWebhookSignature, type LSWebhookEvent } from '$lib/server/lemonsqueezy';
+import {
+	verifyWebhookSignature,
+	extractUserId,
+	extractTierId,
+	amountFromMinorUnits,
+	premiumUntilFromSubscription,
+	fallbackCycleEnd,
+	type PaddleWebhookEvent
+} from '$lib/server/paddle';
 import { getSupabaseAdmin } from '$lib/server/supabase';
 import { getTier } from '$lib/server/tiers';
 import { alertError, sendTelegram } from '$lib/server/telegram';
 
 type Db = ReturnType<typeof getSupabaseAdmin>;
 
-/** Yangilanish kechiksa premium uzilib qolmasin uchun zaxira kunlar. */
-const GRACE_DAYS = 3;
+/**
+ * Yagona kredit fulfillment nuqtasi. Idempotentlik va poyga (race) himoyasi
+ * ilova kodida emas — `fulfill_paddle_transaction` RPC ichida, unique index'ga
+ * tayangan holda hal qilinadi (qarang: 018_paddle_billing.sql). Bu yerda faqat
+ * "applied" natijasiga qarab log/alert yuboriladi.
+ */
+async function handleTransactionCompleted(db: Db, event: PaddleWebhookEvent) {
+	const transactionId = event.data.id;
+	const userId = extractUserId(event);
+	const tierId = extractTierId(event);
 
-/** Hozirdan bir oy + zaxira. Hodisa aniq sanani bermaganda ishlatiladi. */
-function nextCycleEnd(): string {
-	const d = new Date();
-	d.setMonth(d.getMonth() + 1);
-	d.setDate(d.getDate() + GRACE_DAYS);
-	return d.toISOString();
-}
-
-/** LS bergan sanaga zaxira kunlarni qo'shadi. */
-function withGrace(iso: string): string {
-	const d = new Date(iso);
-	if (Number.isNaN(d.getTime())) return nextCycleEnd();
-	d.setDate(d.getDate() + GRACE_DAYS);
-	return d.toISOString();
-}
-
-/** To'lovni saqlaydi; `lemon_squeezy_id` unique bo'lgani uchun takroriy webhook ikki marta hisoblanmaydi. */
-async function recordPayment(
-	db: Db,
-	event: LSWebhookEvent,
-	userId: string
-): Promise<{ alreadyProcessed: boolean }> {
-	const { data: existing } = await db
-		.from('payments')
-		.select('id, status')
-		.eq('lemon_squeezy_id', event.data.id)
-		.maybeSingle();
-
-	const status = event.data.attributes.status;
-	const alreadyProcessed = existing?.status === 'paid' && status === 'paid';
-
-	await db.from('payments').upsert(
-		{
-			user_id: userId,
-			lemon_squeezy_id: event.data.id,
-			order_id: String(event.data.attributes.order_number ?? event.data.id),
-			status,
-			amount: event.data.attributes.total / 100,
-			currency: event.data.attributes.currency
-		},
-		{ onConflict: 'lemon_squeezy_id' }
-	);
-
-	return { alreadyProcessed };
-}
-
-/** Obuna to'lovi: kredit QO'SHILMAYDI, tarif miqdoriga tenglashtiriladi — u oylik ruxsat, jamg'arma emas. */
-async function handleSubscriptionPayment(db: Db, event: LSWebhookEvent, userId: string) {
-	if (event.data.attributes.status !== 'paid') return;
-
-	const { alreadyProcessed } = await recordPayment(db, event, userId);
-	if (alreadyProcessed) {
-		console.log(`[payment] ${event.data.id} allaqachon qayta ishlangan — o'tkazib yuborildi`);
+	if (!userId || !tierId) {
+		await alertError(
+			'payment-webhook',
+			new Error("transaction.completed: custom_data.user_id yoki tier_id yo'q"),
+			{ transactionId }
+		);
 		return;
 	}
 
-	const tierId = event.meta.custom_data?.tier_id ?? 'cosmic';
 	const tier = await getTier(tierId);
-
 	if (!tier) {
-		// Mijoz pul to'lagan — premiumni beramiz, kredit miqdori qo'lda aniqlanadi.
-		await alertError('payment', new Error(`Noma'lum tarif: ${tierId}`), {
+		await alertError('payment-webhook', new Error(`Noma'lum tarif: ${tierId}`), {
 			userId,
-			lsId: event.data.id
+			tierId,
+			transactionId
 		});
-		await db
-			.from('profiles')
-			.update({ is_premium: true, premium_until: nextCycleEnd() })
-			.eq('id', userId);
 		return;
 	}
 
-	// Hisob-fakturada `renews_at` yo'q — aniq sana subscription_created/updated da yangilanadi.
-	const { data: newBalance, error: rpcErr } = await db.rpc('reset_ai_credits', {
+	const totals = event.data.details?.totals;
+	const amount = amountFromMinorUnits(totals?.grand_total ?? totals?.total);
+	const currency = event.data.currency_code ?? 'USD';
+
+	// Aniq davr sanasi hali kelmagan bo'lishi mumkin (subscription.created
+	// bilan bir vaqtda yoki keyinroq keladi) — vaqtincha bir oy + zaxira,
+	// subscription hodisasi kelganda premium_until aniq sanaga yangilanadi.
+	const premiumUntil = fallbackCycleEnd();
+
+	const { data: applied, error: rpcErr } = await db.rpc('fulfill_paddle_transaction', {
 		p_user_id: userId,
-		p_amount: tier.credits,
+		p_transaction_id: transactionId,
+		p_subscription_id: event.data.subscription_id ?? null,
+		p_amount: amount,
+		p_currency: currency,
 		p_tier: tier.id,
-		p_premium_until: nextCycleEnd()
+		p_credits: tier.credits,
+		p_premium_until: premiumUntil
 	});
 
 	if (rpcErr) {
-		await alertError('payment', rpcErr, { userId, tierId, lsId: event.data.id });
+		await alertError('payment-webhook', rpcErr, { userId, tierId, transactionId });
 		throw rpcErr;
 	}
 
+	if (!applied) {
+		console.log(`[payment] ${transactionId} allaqachon fulfil qilingan — o'tkazib yuborildi`);
+		return;
+	}
+
 	await sendTelegram(
-		`💳 Obuna to'lovi\nTarif: ${tier.name} ($${tier.price}/oy)\nKredit yangilandi: ${newBalance ?? tier.credits}\nUser: ${userId}`
+		`💳 To'lov qabul qilindi\nTarif: ${tier.name} ($${tier.price})\nKredit: ${tier.credits}\nUser: ${userId}`
 	);
 }
 
-/** Free tarifga tushirish. Kredit ham nolga tushadi — u davrga bog'langan ruxsat edi. */
-async function downgradeToFree(db: Db, userId: string) {
-	await db
+/**
+ * subscription.created/activated/updated/canceled — faqat `premium_until`ni
+ * joriy to'langan davrga moslaydi, kredit YOZMAYDI (kredit yagona manbasi —
+ * transaction.completed). `canceled`da ham xuddi shu mantiq ishlaydi: Paddle
+ * `current_billing_period.ends_at`ni bekor qilingandan keyin ham to'langan
+ * davr oxirigacha beradi, shuning uchun mijoz shu vaqtgacha premium bo'lib
+ * qoladi — darhol is_premium=false qilinmaydi.
+ */
+async function handleSubscriptionUpdate(db: Db, event: PaddleWebhookEvent) {
+	const userId = extractUserId(event);
+	if (!userId) {
+		await alertError(
+			'payment-webhook',
+			new Error(`${event.event_type}: custom_data.user_id yo'q`),
+			{ subscriptionId: event.data.id }
+		);
+		return;
+	}
+
+	const premiumUntil = premiumUntilFromSubscription(event);
+
+	const { error: dbErr } = await db
 		.from('profiles')
-		.update({ is_premium: false, premium_until: null, plan_tier: 'free', ai_credits: 0 })
+		.update({ is_premium: true, premium_until: premiumUntil })
 		.eq('id', userId);
+
+	if (dbErr) throw dbErr;
+
+	if (event.event_type === 'subscription.canceled') {
+		await sendTelegram(
+			`🚪 Obuna bekor qilindi\nUser: ${userId}\nAmal qiladi: ${premiumUntil}`
+		);
+	}
+}
+
+/**
+ * subscription.past_due — Paddle avtomatik qayta urinadi (dunning). Premium
+ * darhol o'chirilmaydi (mijoz hali qutulish imkoniga ega bo'lishi kerak) va
+ * yangi kredit ham berilmaydi — faqat kuzatuv uchun qayd/ogohlantirish.
+ * Yakuniy holat keyingi subscription.canceled yoki subscription.updated'da keladi.
+ */
+async function handlePastDue(event: PaddleWebhookEvent) {
+	const userId = extractUserId(event);
+	await alertError('payment-webhook', new Error('subscription.past_due'), {
+		subscriptionId: event.data.id,
+		userId: userId ?? '(custom_data yoq)'
+	});
 }
 
 export const POST: RequestHandler = async ({ request }) => {
-	const signature = request.headers.get('x-signature') ?? '';
-	const payload = await request.text();
+	// Imzoni xom (raw) matnga qarshi tekshiramiz — JSON.parse imzo tekshiruvidan
+	// KEYIN, chunki qayta serializatsiya qilingan JSON xom baytlarga bayt-baytiga
+	// teng bo'lishi kafolatlanmagan (masalan kalit tartibi, bo'sh joylar).
+	const rawBody = await request.text();
+	const signature = request.headers.get('paddle-signature') ?? '';
 
-	if (!verifyWebhookSignature(payload, signature)) {
+	if (!verifyWebhookSignature(rawBody, signature)) {
 		throw error(401, 'Invalid webhook signature');
 	}
 
-	let event: LSWebhookEvent;
+	let event: PaddleWebhookEvent;
 	try {
-		event = JSON.parse(payload);
+		event = JSON.parse(rawBody);
 	} catch {
 		throw error(400, 'Invalid JSON payload');
-	}
-
-	const eventName = event.meta.event_name;
-	const userId = event.meta.custom_data?.user_id;
-
-	// custom_data'siz hodisani bog'lay olmaymiz — 200 qaytaramiz, lekin ogohlantiramiz.
-	if (!userId) {
-		if (eventName.startsWith('order_') || eventName.startsWith('subscription_')) {
-			await alertError('payment', new Error('custom_data.user_id yo‘q'), {
-				eventName,
-				lsId: event.data.id
-			});
-		}
-		return json({ ok: true });
 	}
 
 	const db = getSupabaseAdmin();
 
 	try {
-		switch (eventName) {
-			// Ataylab e'tiborsiz: obunada LS bitta to'lov uchun ham order_created,
-			// ham subscription_payment_success yuboradi (id'lari har xil) — ikkalasi
-			// kredit yozsa mijoz birinchi oyda ikki barobar kredit olardi.
-			case 'order_created':
-				console.log(`[payment] order_created o'tkazib yuborildi (obuna oqimi): ${event.data.id}`);
+		switch (event.event_type) {
+			case 'transaction.completed':
+				await handleTransactionCompleted(db, event);
 				break;
 
-			case 'subscription_created': {
-				// Kredit bu yerda yozilmaydi — faqat aniq yangilanish sanasi belgilanadi.
-				const renews = event.data.attributes.renews_at ?? event.data.attributes.ends_at;
-				await db
-					.from('profiles')
-					.update({
-						is_premium: true,
-						premium_until: renews ? withGrace(renews) : nextCycleEnd()
-					})
-					.eq('id', userId);
-				break;
-			}
-
-			case 'subscription_payment_success':
-				await handleSubscriptionPayment(db, event, userId);
+			case 'subscription.created':
+			case 'subscription.activated':
+			case 'subscription.updated':
+			case 'subscription.canceled':
+				await handleSubscriptionUpdate(db, event);
 				break;
 
-			case 'subscription_updated': {
-				const endsAt = event.data.attributes.ends_at ?? event.data.attributes.renews_at;
-				if (endsAt) {
-					await db.from('profiles').update({ premium_until: withGrace(endsAt) }).eq('id', userId);
-				}
-				break;
-			}
-
-			case 'subscription_cancelled': {
-				// "Keyingi davrda yangilanmaydi" degani — to'langan oy oxirigacha premium qoladi.
-				const endsAt = event.data.attributes.ends_at;
-				await db
-					.from('profiles')
-					.update({ premium_until: endsAt ? withGrace(endsAt) : nextCycleEnd() })
-					.eq('id', userId);
-				await sendTelegram(`🚪 Obuna bekor qilindi\nUser: ${userId}\nAmal qiladi: ${endsAt ?? '?'}`);
-				break;
-			}
-
-			case 'subscription_expired':
-				await downgradeToFree(db, userId);
-				break;
-
-			case 'order_refunded':
-			case 'subscription_payment_refunded': {
-				await db.from('payments').upsert(
-					{
-						user_id: userId,
-						lemon_squeezy_id: event.data.id,
-						order_id: String(event.data.attributes.order_number ?? event.data.id),
-						status: 'refunded',
-						amount: event.data.attributes.total / 100,
-						currency: event.data.attributes.currency
-					},
-					{ onConflict: 'lemon_squeezy_id' }
-				);
-
-				// Kredit ham qaytarib olinadi, aks holda "sotib ol → refund so'ra → kredit qolsin" yo'li ochiq qolardi.
-				await downgradeToFree(db, userId);
-
-				await sendTelegram(
-					`↩️ Refund qilindi\nUser: ${userId}\nLS ID: ${event.data.id}\nHisob free tarifga tushirildi, kredit nolga tushdi.`
-				);
-				break;
-			}
-
-			case 'subscription_payment_failed':
-				// Premium darhol o'chirilmaydi: LS qayta urinadi, yakuniy holat subscription_expired da keladi.
-				await db.from('payments').upsert(
-					{
-						user_id: userId,
-						lemon_squeezy_id: event.data.id,
-						order_id: String(event.data.attributes.order_number ?? event.data.id),
-						status: 'failed',
-						amount: event.data.attributes.total / 100,
-						currency: event.data.attributes.currency
-					},
-					{ onConflict: 'lemon_squeezy_id' }
-				);
-				await sendTelegram(`⚠️ To'lov muvaffaqiyatsiz\nUser: ${userId}\nLS ID: ${event.data.id}`);
+			case 'subscription.past_due':
+				await handlePastDue(event);
 				break;
 
 			default:
 				break;
 		}
 	} catch (e) {
-		await alertError('payment-webhook', e, { eventName, userId, lsId: event.data.id });
-		// 500 => LS qayta yuboradi; idempotentlik recordPayment() da.
+		await alertError('payment-webhook', e, {
+			eventType: event.event_type,
+			eventId: event.event_id
+		});
+		// 500 => Paddle qayta yuboradi; idempotentlik fulfill_paddle_transaction RPC'da.
 		throw error(500, 'Webhook processing failed');
 	}
 

@@ -114,7 +114,7 @@ begin
 end;
 $$;
 
--- Kredit qo'shish + tarifni belgilash (Lemon Squeezy webhook uchun).
+-- Kredit qo'shish + tarifni belgilash (legacy payment webhook uchun).
 create or replace function public.grant_ai_credits(
   p_user_id uuid,
   p_amount integer,

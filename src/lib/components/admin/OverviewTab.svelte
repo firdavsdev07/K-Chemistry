@@ -35,7 +35,7 @@
 			<div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-emerald-600/5 blur-xl group-hover:bg-emerald-600/15 transition-all pointer-events-none"></div>
 			<span class="text-[10px] text-emerald-400 uppercase tracking-widest font-mono font-bold block mb-1">Gross Sales</span>
 			<h3 class="text-4xl font-extrabold tracking-tight font-mono text-emerald-400">${totalRevenue.toFixed(2)}</h3>
-			<p class="text-[10px] text-emerald-400/50 mt-2">Processed Lemon Squeezy volume</p>
+			<p class="text-[10px] text-emerald-400/50 mt-2">Processed Paddle volume</p>
 		</div>
 	</div>
 

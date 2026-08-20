@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { dev } from '$app/environment';
-import { createCheckout, isLemonSqueezyConfigured } from '$lib/server/lemonsqueezy';
+import { createCheckout, isPaddleConfigured } from '$lib/server/paddle';
 import { getTier } from '$lib/server/tiers';
 import { alertError } from '$lib/server/telegram';
 
@@ -20,12 +20,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const tier = await getTier(tierId);
 	if (!tier) throw error(400, `Unknown tier: ${tierId}`);
 
-	// LS sozlanmagan bo'lsa faqat LOKAL dev'da soxta checkout'ga yo'naltiramiz.
+	// Paddle sozlanmagan bo'lsa faqat LOKAL dev'da soxta checkout'ga yo'naltiramiz.
 	// Prodda sozlanmagan bo'lsa — bu konfiguratsiya xatosi, jimgina "bepul
 	// premium" berish yo'li ochilib qolmasligi kerak.
-	if (!isLemonSqueezyConfigured()) {
+	if (!isPaddleConfigured()) {
 		if (dev) return json({ url: `/test-checkout?tierId=${tierId}` });
-		await alertError('checkout', new Error('LEMON_SQUEEZY_API_KEY sozlanmagan'), { tierId });
+		await alertError('checkout', new Error('PADDLE_API_KEY sozlanmagan'), { tierId });
 		throw error(503, 'Payments are temporarily unavailable');
 	}
 

@@ -73,6 +73,8 @@ export const load: PageServerLoad = async ({ cookies }) => {
 			id: p.id,
 			user_name: (p.profiles as any)?.name || 'Unknown User',
 			order_id: p.order_id,
+			paddle_transaction_id: p.paddle_transaction_id,
+			paddle_subscription_id: p.paddle_subscription_id,
 			lemon_squeezy_id: p.lemon_squeezy_id,
 			status: p.status,
 			amount: p.amount,

@@ -9,7 +9,7 @@
 		name: string;
 		price: number;
 		credits: number;
-		badge: string;
+		badge?: string;
 	}
 
 	interface Props {
