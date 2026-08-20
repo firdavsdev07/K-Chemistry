@@ -3,13 +3,9 @@ import { PUBLIC_APP_URL } from '$env/static/public';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { paddlePriceIdFor } from './tiers';
 
-/**
- * PADDLE_ENV=live => api.paddle.com, aks holda (yoki sozlanmagan bo'lsa)
- * sandbox-api.paddle.com — noto'g'ri sozlash haqiqiy kartaga urinishga emas,
- * xavfsiz tomonga (sandbox) og'ishi kerak.
- */
+/** Faqat live Paddle API — sandbox olib tashlandi. */
 function paddleApiBase(): string {
-	return env.PADDLE_ENV === 'live' ? 'https://api.paddle.com' : 'https://sandbox-api.paddle.com';
+	return 'https://api.paddle.com';
 }
 
 function paddleHeaders(): Record<string, string> {

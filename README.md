@@ -79,9 +79,11 @@ oldin `018_paddle_billing.sql` qo'llangan bo'lishi shart.
 
 ## Paddle Billing
 
-Avval [Paddle Sandbox](https://sandbox-vendors.paddle.com/) bilan ishlang.
-Sandbox va Live kataloglari, API key'lari, client tokenlari va webhook
-destination'lari bir-biridan butunlay alohida.
+⚠️ Kod faqat **live** Paddle bilan ishlaydi — sandbox tarmog'i (`sandbox-api.paddle.com`,
+`sandbox-vendors.paddle.com`) kodda umuman ishlatilmaydi. Hamma sozlash
+[Paddle Live dashboard](https://vendors.paddle.com/)da qilinadi. Live hisob
+Paddle tomonidan biznes sifatida tasdiqlangan bo'lishi shart — aks holda live
+API so'rovlari xato qaytaradi.
 
 1. Paddle → **Catalog → Products** da har bir tarif uchun product yarating.
 2. Har product ichida USD monthly recurring price yarating.
@@ -91,14 +93,13 @@ destination'lari bir-biridan butunlay alohida.
    price yarating; ID'ni `PADDLE_PRICE_TEST` ga yozing.
 5. Test tarifini `/pricing` sahifasida vaqtincha ko'rsatish uchun
    `PADDLE_TEST_TIER_ENABLED=true` qiling. Sinov tugagach `false` ga qaytaring.
-6. **Developer tools → Authentication → Client-side tokens** da sandbox va
-   live uchun alohida client-side token yarating; qiymatni
-   `PUBLIC_PADDLE_CLIENT_TOKEN` ga yozing (bu token brauzerga ochiq bo'lishi
-   mumkin — API key emas).
+6. **Developer tools → Authentication → Client-side tokens** da live
+   client-side token yarating; qiymatni `PUBLIC_PADDLE_CLIENT_TOKEN` ga yozing
+   (bu token brauzerga ochiq bo'lishi mumkin — API key emas).
 7. **Checkout → Checkout settings** da default payment link sifatida
    `<PUBLIC_APP_URL>/pay` ni belgilang — bu Paddle.js'ni yuklab overlay
-   checkout'ni ochadigan sahifa (`src/routes/pay`). Sandbox localhost/test
-   URL'ni qabul qiladi; Live uchun production domain approval talab qilinadi.
+   checkout'ni ochadigan sahifa (`src/routes/pay`). Live uchun production
+   domain approval talab qilinadi.
 8. **Developer tools → Notifications** da destination URL'ni
    `https://<domain>/api/payment` qilib yarating va secret'ni
    `PADDLE_WEBHOOK_SECRET` da saqlang.
@@ -111,20 +112,20 @@ Kerakli webhook eventlari:
 - `subscription.canceled` — to'langan davr oxirigacha kirishni saqlaydi;
 - `subscription.past_due` — dunning holatini ogohlantiradi, kredit bermaydi.
 
-Sandbox konfiguratsiyasi:
+Live konfiguratsiyasi:
 
 ```sh
-PADDLE_ENV=sandbox
-PADDLE_API_KEY=pdl_sdbx_apikey_...
+PADDLE_API_KEY=pdl_live_apikey_...
 PADDLE_WEBHOOK_SECRET=pdl_ntfset_...
-PUBLIC_PADDLE_CLIENT_TOKEN=test_...
-PADDLE_PRICE_TEST=pri_...
-PADDLE_TEST_TIER_ENABLED=true
+PUBLIC_PADDLE_CLIENT_TOKEN=live_...
+PADDLE_PRICE_COSMIC=pri_...
+PADDLE_PRICE_SUPERNOVA=pri_...
+PADDLE_PRICE_GALAXY=pri_...
 ```
 
-Live'ga o'tishda `PADDLE_ENV=live` va faqat Live katalogidan olingan key/price
-ID'larini ishlating. `$1` Live sinovi haqiqiy moliyaviy transaction hisoblanadi;
-sinov tugagach test tarifini UI'dan o'chiring.
+`PADDLE_PRICE_TEST` va `PADDLE_TEST_TIER_ENABLED=true` faqat `$1` to'lov
+oqimini live'da sinash uchun vaqtincha qo'yiladi — bu haqiqiy moliyaviy
+transaction hisoblanadi, sinov tugagach ikkalasini ham o'chiring.
 
 ## Arxitektura eslatmalari
 

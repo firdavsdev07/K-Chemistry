@@ -55,10 +55,6 @@
 				const Paddle = (window as any).Paddle;
 				if (!Paddle) throw new Error('Paddle.js yuklanmadi');
 
-				if (data.environment === 'sandbox') {
-					Paddle.Environment.set('sandbox');
-				}
-
 				Paddle.Initialize({
 					token: data.clientToken,
 					checkout: {
